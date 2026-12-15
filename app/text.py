@@ -1,0 +1,127 @@
+"""Word checks (emergency, yes, language) and fixed messages. No LLM here."""
+import re
+from datetime import date, datetime
+
+NO = r"(nahi|nahin|nai|nhi|ni)"
+IN = r"(mein|mai|main|me|m)"
+EMERGENCY = [re.compile(p) for p in (
+    # English
+    r"chest (\w+ )?(pain|hurt|tight)", r"pain (in|on) (\w+ )?chest", r"heart attack",
+    r"(cant|cannot|can not|unable to|not able to|hard to) breathe?\b", r"(trouble|difficulty|problem) (in )?breathing",
+    r"not breathing", r"(heavy|severe|too much) bleeding", r"bleeding (\w+ )?(heavily|badly|a lot|wont stop)",
+    r"unconscious",
+    # Roman Urdu
+    rf"(see?n|chh?at)\w* {IN} (\w+ )?(\w+ )?dard", r"dil ka daura",
+    rf"sa+ns (\w+ )?(\w+ )?(\w+ )?{NO}\b", rf"sa+ns (\w+ )?{IN} (mushkil|masla|takleef)",
+    r"(bohat|bahut|boht|bht|zyada|ziada) (\w+ )?kho+n", r"kho+n (\w+ )?(beh|bah)\b",
+    rf"kho+n (\w+ )?{NO} ruk", r"kho+n (\w+ )?(bohat|bahut|boht|bht|zyada|ziada)", r"be ?hosh",
+    # Urdu
+    r"(سینے|سینہ|چھاتی) میں (\w+ )?(\w+ )?درد", r"دل کا دورہ", r"سانس (\w+ )?(\w+ )?(\w+ )?نہیں",
+    r"سانس (\w+ )?میں (مشکل|دشواری|تکلیف)", r"(بہت|زیادہ) (\w+ )?خون", r"خون (\w+ )?بہہ",
+    r"خون (\w+ )?(بہت|زیادہ)", r"خون (\w+ )?نہیں رک", r"بے ?ہوش",
+)]
+
+YES = {"yes", "y", "yes please", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "sure",
+       "haan", "han", "haan ji", "han ji", "ji", "jee", "ji haan", "ji han", "jee haan",
+       "theek hai", "thik hai", "theek", "kar dein", "kar dain", "haan kar dein", "ji kar dein",
+       "ہاں", "جی", "جی ہاں", "ہاں جی", "ٹھیک ہے", "ٹھیک", "کر دیں", "ہاں کر دیں", "جی کر دیں"}
+
+ROMAN_URDU = set("hai hain ka ki ke ko se kal aaj parson chahiye chahye mujhe muje mera meri kya kab kitni "
+                 "kitna baje haan nahi nahin kar dein karna karwana karni aap mein theek shukriya salam "
+                 "kahan kaun kon bohat dard".split())
+# 'appointment', 'book' and 'cancel' are left out: Urdu speakers use them too.
+ENGLISH = set("the is are i my me you what when where how can could please want need with for "
+              "tomorrow today on at hello hi thanks".split())
+
+
+def normalise(text: str) -> str:
+    text = re.sub(r"['’‘`]", "", text.lower())
+    return " ".join(re.sub(r"[^\w\s]", " ", text).split())
+
+
+def is_emergency(text: str) -> bool:
+    clean = normalise(text)
+    return any(p.search(clean) for p in EMERGENCY)
+
+
+# Hindi script, or two drafts stuck together like "kya hai?Aap kis"
+MESSY = re.compile(r"[\u0900-\u097F]|[?!؟۔][^\W\d_]|(?<!Dr)(?<=[a-z])\.[A-Z]")
+
+
+def is_messy(reply: str) -> bool:
+    return bool(MESSY.search(reply))
+
+
+def is_yes(text: str) -> bool:
+    """The whole reply must be a yes. 'haan but 6 baje' is not a yes."""
+    return normalise(text) in YES
+
+
+def detect_language(text: str, previous: str = "en") -> str:
+    if re.search(r"[؀-ۿ]", text):
+        return "ur"
+    words = set(normalise(text).split())
+    roman, english = len(words & ROMAN_URDU), len(words & ENGLISH)
+    if roman == english:
+        return previous  # e.g. "5" or "ok": keep the language we had
+    return "roman" if roman > english else "en"
+
+
+MESSAGES = {
+    "emergency": {
+        "en": "This may be an emergency. Please call 1122 now or go to the nearest hospital.",
+        "roman": "Yeh emergency ho sakti hai. Foran 1122 par call karein ya qareebi hospital jayein.",
+        "ur": "یہ ایمرجنسی ہو سکتی ہے۔ فوراً 1122 پر کال کریں یا قریبی ہسپتال جائیں۔"},
+    "failure": {
+        "en": "Sorry, I'm having a problem right now. Please try again in a few minutes or call {phone}.",
+        "roman": "Maazrat, abhi system mein masla hai. Thori dair baad koshish karein ya {phone} par call karein.",
+        "ur": "معذرت، ابھی سسٹم میں مسئلہ ہے۔ تھوڑی دیر بعد کوشش کریں یا {phone} پر کال کریں۔"},
+    "unsure": {
+        "en": "Sorry, I didn't understand, or it's something I can't help with. I can answer clinic questions and book or cancel appointments. Could you say it another way?",
+        "roman": "Maazrat, main samajh nahi saka ya is mein madad nahi kar sakta. Main clinic ki maloomat de sakta hoon aur appointment book ya cancel kar sakta hoon. Dobara bata dein?",
+        "ur": "معذرت، میں سمجھ نہیں سکا یا اس میں مدد نہیں کر سکتا۔ میں کلینک کی معلومات دے سکتا ہوں اور اپائنٹمنٹ بک یا کینسل کر سکتا ہوں۔ دوبارہ بتا دیں؟"},
+    "medical_advice": {
+        "en": "I can't give medical advice, but I can book you an appointment with a doctor. Would you like that?",
+        "roman": "Main medical mashwara nahi de sakta, lekin doctor ki appointment book kar sakta hoon. Kya book karni hai?",
+        "ur": "میں طبی مشورہ نہیں دے سکتا، لیکن ڈاکٹر کی اپائنٹمنٹ بک کر سکتا ہوں۔ کیا بک کرنی ہے؟"},
+    "other_patients": {
+        "en": "I can't share other patients' information. I can only tell you about your own bookings.",
+        "roman": "Main doosre mareezon ki maloomat nahi de sakta. Sirf aap ki apni booking ke baare mein bata sakta hoon.",
+        "ur": "میں دوسرے مریضوں کی معلومات نہیں دے سکتا۔ صرف آپ کی اپنی بکنگ کے بارے میں بتا سکتا ہوں۔"},
+    "handoff": {
+        "en": "I've asked our staff to help you. They will contact you. You can also call {phone}.",
+        "roman": "Maine staff ko bata diya hai, woh aap se rabta karein ge. Aap {phone} par call bhi kar sakte hain.",
+        "ur": "میں نے عملے کو بتا دیا ہے، وہ آپ سے رابطہ کریں گے۔ آپ {phone} پر کال بھی کر سکتے ہیں۔"},
+    "confirm_book": {
+        "en": "Book {doctor} on {when} for {name}? Reply yes to confirm.",
+        "roman": "{doctor}, {when}, naam {name}. Book kar doon? Confirm ke liye 'haan' likhein.",
+        "ur": "{doctor}، {when}، نام {name}۔ بک کر دوں؟ تصدیق کے لیے 'ہاں' لکھیں۔"},
+    "confirm_cancel": {
+        "en": "Cancel booking #{id} with {doctor} on {when}? Reply yes to confirm.",
+        "roman": "Booking #{id}, {doctor}, {when}. Cancel kar doon? Confirm ke liye 'haan' likhein.",
+        "ur": "بکنگ #{id}، {doctor}، {when}۔ کینسل کر دوں؟ تصدیق کے لیے 'ہاں' لکھیں۔"},
+    "done_book": {
+        "en": "Booked. {doctor}, {when}, for {name}. Your booking number is {id}.",
+        "roman": "Book ho gayi. {doctor}, {when}, naam {name}. Booking number {id} hai.",
+        "ur": "بک ہو گئی۔ {doctor}، {when}، نام {name}۔ بکنگ نمبر {id} ہے۔"},
+    "done_cancel": {
+        "en": "Cancelled. Booking #{id} with {doctor} on {when}.",
+        "roman": "Cancel ho gayi. Booking #{id}, {doctor}, {when}.",
+        "ur": "کینسل ہو گئی۔ بکنگ #{id}، {doctor}، {when}۔"},
+}
+
+URDU_DAYS = ["پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار"]
+URDU_MONTHS = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر",
+               "اکتوبر", "نومبر", "دسمبر"]
+
+
+def say(key: str, language: str, **values) -> str:
+    return MESSAGES[key][language].format(**values)
+
+
+def format_when(day: str, time: str, language: str) -> str:
+    d = date.fromisoformat(day)
+    clock = datetime.strptime(time, "%H:%M").strftime("%I:%M %p").lstrip("0")
+    if language == "ur":
+        return f"{URDU_DAYS[d.weekday()]} {d.day} {URDU_MONTHS[d.month - 1]}، {clock}"
+    return f"{d:%A} {d.day} {d:%B}, {clock}"

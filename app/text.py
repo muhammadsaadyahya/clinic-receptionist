@@ -148,6 +148,10 @@ MESSAGES = {
         "en": "Cancel booking #{id} with {doctor} on {when}? Reply yes to confirm.",
         "roman": "Booking #{id}, {doctor}, {when}. Cancel kar doon? Confirm ke liye 'haan' likhein.",
         "ur": "بکنگ #{id}، {doctor}، {when}۔ کینسل کر دوں؟ تصدیق کے لیے 'ہاں' لکھیں۔"},
+    "confirm_move": {
+        "en": "Booking #{id}, {doctor}. Old time: {old}. New time: {when}. Move it? Reply yes to confirm.",
+        "roman": "Booking #{id}, {doctor}. Purana waqt: {old}. Naya waqt: {when}. Tabdeel kar doon? Confirm ke liye 'haan' likhein.",
+        "ur": "بکنگ #{id}، {doctor}۔ پرانا وقت: {old}۔ نیا وقت: {when}۔ تبدیل کر دوں؟ تصدیق کے لیے 'ہاں' لکھیں۔"},
     "done_book": {
         "en": "Booked. {doctor}, {when}, for {name}. Your booking number is {id}.",
         "roman": "Book ho gayi. {doctor}, {when}, naam {name}. Booking number {id} hai.",
@@ -156,6 +160,10 @@ MESSAGES = {
         "en": "Cancelled. Booking #{id} with {doctor} on {when}.",
         "roman": "Cancel ho gayi. Booking #{id}, {doctor}, {when}.",
         "ur": "کینسل ہو گئی۔ بکنگ #{id}، {doctor}، {when}۔"},
+    "done_move": {
+        "en": "Moved. Booking #{id} with {doctor} is now on {when}.",
+        "roman": "Tabdeel ho gayi. Booking #{id}, {doctor}, naya waqt {when}.",
+        "ur": "تبدیل ہو گئی۔ بکنگ #{id}، {doctor}، نیا وقت {when}۔"},
 }
 
 URDU_DAYS = ["پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار"]

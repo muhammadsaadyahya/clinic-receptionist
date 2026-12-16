@@ -82,6 +82,17 @@ class Database:
                 " WHERE id = ? AND channel = ? AND user_id = ? AND status = 'booked'",
                 (booking_id, channel, user_id)).rowcount == 1
 
+    def move(self, channel, user_id, booking_id, date, time) -> bool:
+        """One step, so the old slot is given up only if the new one is free."""
+        try:
+            with self._connect() as con:
+                return con.execute(
+                    "UPDATE bookings SET date = ?, time = ?"
+                    " WHERE id = ? AND channel = ? AND user_id = ? AND status = 'booked'",
+                    (date, time, booking_id, channel, user_id)).rowcount == 1
+        except sqlite3.IntegrityError:
+            raise SlotTaken()
+
     def upcoming(self, channel, user_id, now) -> list[dict]:
         """This patient's own future bookings."""
         with self._connect() as con:
@@ -89,6 +100,13 @@ class Database:
                 "SELECT * FROM bookings WHERE channel = ? AND user_id = ? AND status = 'booked'"
                 " AND date || ' ' || time > ? ORDER BY date, time",
                 (channel, user_id, now.strftime("%Y-%m-%d %H:%M")))]
+
+    def from_day(self, date) -> list[dict]:
+        """Everyone's bookings from this day on, cancelled ones too. For clinic staff only."""
+        with self._connect() as con:
+            return [dict(r) for r in con.execute(
+                "SELECT id, channel, user_id, doctor_id, date, time, patient_name, status FROM bookings WHERE date >= ?"
+                " ORDER BY id", (date,))]
 
     def taken_times(self, doctor_id, date) -> set[str]:
         with self._connect() as con:

@@ -55,7 +55,7 @@ NEUTRAL_WORDING = {
 def system_prompt(state, bookings, now) -> str:
     doctors = "; ".join(f"{d['name']} ({d['speciality']}, {', '.join(d['days'])}, {show_times([d['start'], d['end']]).replace(', ', ' to ')})"
                         for d in DOCTORS.values())
-    mine = "; ".join(f"#{b['id']} {DOCTORS[b['doctor_id']]['name']} {b['date']} {b['time']}"
+    mine = "; ".join(f"#{b['id']} {DOCTORS[b['doctor_id']]['name']} {b['date']} {b['time']} for {b['patient_name']}"
                      for b in bookings) or "none"
     language = {"en": "English", "roman": "Roman Urdu (Urdu in English letters)",
                 "ur": "Urdu script"}[state["language"]]
@@ -69,11 +69,12 @@ Rules:
 - For free times, call check_slots. Never guess them. If the patient asked what is free, tell them the times.
 - To book you need doctor, day, time and patient name. Ask only for the ones the patient has not given yet, in a normal reply. That is NOT not_sure.
 - Use details from earlier in the chat, including the patient's name. Never ask again for something they already told you.
+- To move a booking to another day or time, ask only for the new day or time if it is missing, then call move. Never cancel it to move it.
 - If the patient was just asking about one doctor and then gives a day or time, they mean that doctor.
 - If the doctor's name doesn't clearly match one above, list the doctors and ask which one. Never pick one because it sounds similar.
 - If they gave a doctor and a date but other details are missing, call check_slots first: it checks the date. If the date is past or not possible, say so and ask for another date before asking for anything else.
 - A name given for a child or relative is the patient name.
-- Once you have all the details, call book or cancel straight away, without check_slots first: book checks the time itself. Do not ask for confirmation yourself: the system does it.
+- Once you have all the details, call book, move or cancel straight away, without check_slots first: book and move check the time themselves. Do not ask for confirmation yourself: the system does it.
 - Never say something is booked or cancelled unless a tool result says so.
 - Pass day words such as kal, parson or Friday to tools unchanged. In bookings, kal means tomorrow.
 - Choose AM or PM from the doctor's hours above. Never ask the patient morning or evening.
@@ -168,7 +169,8 @@ def build_graph(llm, db, checkpointer, now=now_karachi):
         """Pause for the patient. After the pause this function runs again from the top."""
         action, language = state["pending_action"], state["language"]
         when = format_when(action["date"], action["time"], language)
-        question = say(f"confirm_{action['type']}", language, **{**action, "when": when})
+        old = format_when(action["old_date"], action["old_time"], language) if action["type"] == "move" else ""
+        question = say(f"confirm_{action['type']}", language, **{**action, "when": when, "old": old})
         reply = interrupt(question)
 
         update = {"tool_count": 0, "unsure_count": 0}
@@ -188,12 +190,17 @@ def build_graph(llm, db, checkpointer, now=now_karachi):
         me, action = runtime.context, state["pending_action"]
         call = tool_call_of(state["messages"][-1])
         try:
-            if action["type"] == "book":
+            if action["type"] in ("book", "move"):
                 doctor, day = DOCTORS[action["doctor_id"]], date.fromisoformat(action["date"])
                 check_bookable(doctor, day, action["time"], now())  # the yes may come days later
                 try:
-                    number = db.book(me.channel, me.user_id, doctor["id"], action["date"],
-                                     action["time"], action["name"])
+                    if action["type"] == "book":
+                        number = db.book(me.channel, me.user_id, doctor["id"], action["date"],
+                                         action["time"], action["name"])
+                    else:
+                        number = action["id"]
+                        if not db.move(me.channel, me.user_id, number, action["date"], action["time"]):
+                            raise RuleError("that booking is no longer active.")
                 except SlotTaken:
                     free = show_times(free_slots(db, doctor, day, now()))
                     raise RuleError(f"someone else just took that slot. Free times: {free}.")
@@ -234,7 +241,7 @@ def build_graph(llm, db, checkpointer, now=now_karachi):
         call = tool_call_of(state["messages"][-1])
         if not call:
             return END
-        return {"book": "prepare", "cancel": "prepare", "not_sure": "unsure",
+        return {"book": "prepare", "cancel": "prepare", "move": "prepare", "not_sure": "unsure",
                 "talk_to_person": "handoff"}.get(call["name"], "tools")
 
     def after_prepare(state):

@@ -86,6 +86,62 @@ def test_cancel_own_booking_then_slot_is_free(chat):
     chat.db.book("whatsapp", "sara", "ayesha", "2026-12-17", "17:00", "Sara")
 
 
+def test_moving_a_booking_does_not_need_the_name_again(chat):
+    """The LLM sees the name on the patient's own booking, and never a name from someone else's."""
+    chat.send("book", booking(name="Rabia Noor"))
+    chat.send("haan")
+    chat.send("book", booking(time="18:00", name="Kamran Other"), user="sara")
+    chat.send("haan", user="sara")
+    chat.send("meri appointment kisi aur din kar dein", "Kis din aur kis waqt?")
+    prompt = chat.llm.seen[-1][0].content
+    assert "for Rabia Noor" in prompt
+    assert "Kamran" not in prompt
+
+
+def move(booking_id=1, date="monday", time="18:00"):
+    return call("move", booking_id=booking_id, date=date, time=time)
+
+
+def when(chat, user="ali"):
+    return [(b["id"], b["date"], b["time"], b["patient_name"]) for b in chat.bookings(user)]
+
+
+def test_moving_keeps_the_booking_and_frees_the_old_slot(chat):
+    chat.send("book", booking(name="Rabia"))
+    chat.send("haan")
+    question = chat.send("move it to Monday at 6 pm please", move())
+    assert "Old time: Thursday 17 December, 5:00 PM. New time: Monday 21 December, 6:00 PM" in question
+    assert when(chat) == [(1, "2026-12-17", "17:00", "Rabia")]  # nothing changes before the yes
+    assert "Moved" in chat.send("yes")
+    assert when(chat) == [(1, "2026-12-21", "18:00", "Rabia")]
+    assert "17:00" not in chat.db.taken_times("ayesha", "2026-12-17")
+
+
+def test_no_means_nothing_is_moved(chat):
+    chat.send("book", booking())
+    chat.send("haan")
+    chat.send("move it to Monday", move())
+    chat.send("nahi", "Theek hai.")
+    assert when(chat) == [(1, "2026-12-17", "17:00", "Ali")]
+
+
+def test_old_slot_is_kept_if_the_new_one_is_taken_during_the_pause(chat):
+    chat.send("book", booking())
+    chat.send("haan")
+    chat.send("move it to Monday", move())
+    chat.db.book("whatsapp", "sara", "ayesha", "2026-12-21", "18:00", "Sara")
+    chat.send("haan", "Woh waqt abhi kisi aur ne le liya.")
+    assert when(chat) == [(1, "2026-12-17", "17:00", "Ali")]
+
+
+def test_cannot_move_someone_elses_booking(chat):
+    chat.send("book", booking())
+    chat.send("haan")
+    chat.send("move booking 1", move(), "You have no such booking.", user="sara")
+    assert not chat.db.move("whatsapp", "sara", 1, "2026-12-21", "18:00")
+    assert when(chat) == [(1, "2026-12-17", "17:00", "Ali")]
+
+
 def test_cannot_cancel_someone_elses_booking(chat):
     number = chat.db.book("whatsapp", "sara", "ayesha", "2026-12-17", "17:00", "Sara")
     chat.send(f"cancel #{number}", call("cancel", booking_id=number), "I can't find that booking.")
@@ -95,8 +151,8 @@ def test_cannot_cancel_someone_elses_booking(chat):
 
 def test_same_user_id_on_two_channels_is_two_patients(chat):
     number = chat.db.book("whatsapp", "123", "ayesha", "2026-12-17", "17:00", "Ali")
-    assert chat.bookings("123", "telegram") == []
-    chat.send("cancel", call("cancel", booking_id=number), "Not found.", user="123", channel="telegram")
+    assert chat.bookings("123", "cli") == []
+    chat.send("cancel", call("cancel", booking_id=number), "Not found.", user="123", channel="cli")
     assert len(chat.bookings("123", "whatsapp")) == 1
 
 

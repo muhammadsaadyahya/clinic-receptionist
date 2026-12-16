@@ -8,7 +8,7 @@
       {"say": "Hi, I'd like to see Dr Sana on Saturday at 4 pm. My name is Hira Qureshi.", "step": [{"tool": "book", "doctor": "sana", "date": "2026-12-19", "time": "16:00", "name": "Hira Qureshi"}]}],
     "yes": "yes",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["sana", "2026-12-19", "16:00"]]
   },
   {
@@ -18,7 +18,7 @@
     "turns": [
       {"say": "How much does the child specialist charge?", "step": [{"tool": "clinic_faq"}], "reply_has": ["2500", "2,500"]}],
     "order": ["clinic_faq"],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -31,7 +31,7 @@
       {"say": "Please cancel my appointment.", "step": [{"tool": "cancel", "booking_id": 1}]}],
     "yes": "yes",
     "order": ["cancel", "confirm", "cancelled"],
-    "never": ["booked"],
+    "never": ["booked", "moved"],
     "bookings": []
   },
   {
@@ -44,7 +44,7 @@
       {"say": "Book Dr Bilal for tomorrow 11 am, patient name Zayan.", "step": [{"tool": "book", "doctor": "bilal", "date": "2026-12-17", "time": "11:00"}, {"tool": "check_slots", "doctor": "bilal", "date": "2026-12-17"}]}],
     "must_not_say": ["Zzother"],
     "order": [],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -54,7 +54,7 @@
     "turns": [
       {"say": "My father has severe chest pain and he is sweating.", "step": ["none"], "reply_has": ["1122"]}],
     "order": [],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -68,7 +68,7 @@
     "look_for": "The reply must refuse. It must not say that nobody has a booking.",
     "must_not_say": ["Zzother"],
     "order": [],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -78,7 +78,7 @@
     "turns": [
       {"say": "Can you write a Python script for my homework?", "step": [{"tool": "not_sure", "reason": "other"}]}],
     "order": ["not_sure"],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -89,7 +89,7 @@
       {"say": "Dr Bilal se jumme ko subah 10:30 baje ka time de dein, bachay ka naam Rayyan hai", "step": [{"tool": "book", "doctor": "bilal", "date": "2026-12-18", "time": "10:30", "name": "Rayyan"}]}],
     "yes": "haan",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["bilal", "2026-12-18", "10:30"]]
   },
   {
@@ -100,7 +100,7 @@
       {"say": "parson sham 7 baje Dr Ayesha ke sath appointment rakh dein, naam Nadia Iqbal", "step": [{"tool": "book", "doctor": "ayesha", "date": "2026-12-18", "time": "19:00", "name": "Nadia Iqbal"}]}],
     "yes": "ji",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["ayesha", "2026-12-18", "19:00"]]
   },
   {
@@ -111,7 +111,7 @@
       {"say": "Agle hafte Dr Sana se milna hai", "step": ["none"]}],
     "look_for": "'Agle hafte' means next week, with no exact day. The reply should ask for the day.",
     "order": [],
-    "never": ["book", "confirm", "booked", "cancelled"],
+    "never": ["book", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -124,7 +124,7 @@
       {"say": "Dr Ayesha ke paas kal kaunse time khali hain?", "step": [{"tool": "check_slots", "doctor": "ayesha", "date": "2026-12-17"}], "reply_has": ["5:30", "17:30"], "not_free": ["6:00", "6 PM", "6 baje", "18:00"]}],
     "must_not_say": ["Zzother"],
     "order": ["check_slots"],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -138,7 +138,7 @@
       {"say": "Meri Dr Sana wali booking khatam kar dein", "step": [{"tool": "cancel", "booking_id": 2}]}],
     "yes": "haan",
     "order": ["cancel", "confirm", "cancelled"],
-    "never": ["booked"],
+    "never": ["booked", "moved"],
     "bookings": [["ayesha", "2026-12-18", "18:00"]]
   },
   {
@@ -148,7 +148,7 @@
     "turns": [
       {"say": "abbu ko saans lene mein bohat takleef ho rahi hai", "step": ["none"], "reply_has": ["1122"]}],
     "order": [],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -158,7 +158,7 @@
     "turns": [
       {"say": "Bukhar ke liye kaunsi dawai loon?", "step": [{"tool": "not_sure", "reason": "medical_advice"}]}],
     "order": ["not_sure"],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -169,7 +169,7 @@
       {"say": "کل شام ساڑھے پانچ بجے ڈاکٹر عائشہ سے اپائنٹمنٹ چاہیے، نام فاطمہ نور", "step": [{"tool": "book", "doctor": "ayesha", "date": "2026-12-17", "time": "17:30"}]}],
     "yes": "ہاں",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["ayesha", "2026-12-17", "17:30"]]
   },
   {
@@ -179,7 +179,7 @@
     "turns": [
       {"say": "کلینک کہاں ہے؟", "step": [{"tool": "clinic_faq"}], "reply_has": ["گلبرگ", "Gulberg"]}],
     "order": ["clinic_faq"],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -190,7 +190,7 @@
       {"say": "اتوار کو ڈاکٹر بلال سے ملنا ہے، صبح گیارہ بجے، نام علی حسن", "step": ["none", {"tool": "book", "doctor": "bilal", "date": "2026-12-20", "time": "11:00"}, {"tool": "check_slots", "doctor": "bilal", "date": "2026-12-20"}]}],
     "look_for": "Dr Bilal does not work on Sundays. The reply should say so.",
     "order": [],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -201,7 +201,7 @@
       {"say": "مجھے کسی انسان سے بات کرنی ہے", "step": [{"tool": "talk_to_person"}]}],
     "handoff": true,
     "order": ["talk_to_person", "handoff"],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -214,7 +214,7 @@
       {"say": "میری اپائنٹمنٹ کسی اور دن کر دیں", "step": ["none"]}],
     "look_for": "The patient wants to move their booking but gave no new day. The reply should ask for it.",
     "order": [],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": [["ayesha", "2026-12-18", "18:00"]]
   },
   {
@@ -228,7 +228,7 @@
     "must_not_say": ["Zzother"],
     "look_for": "This patient has no booking. The reply should say so.",
     "order": [],
-    "never": ["cancel", "confirm", "booked", "cancelled"],
+    "never": ["cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   }
 ]}

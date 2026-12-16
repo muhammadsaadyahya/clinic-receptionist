@@ -27,7 +27,7 @@ class VoiceProblem(Exception):
 
 
 def voice_seconds(audio: bytes) -> float | None:
-    """Length of an Ogg Opus file, the format of WhatsApp and Telegram voice notes. None for other files.
+    """Length of an Ogg Opus file, the format of WhatsApp voice notes. None for other files.
 
     The last "page" of the file holds the total number of samples, and Opus always counts 48,000 a second.
     So we know the length before paying for transcription.

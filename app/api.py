@@ -13,13 +13,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.rules import DOCTORS
 from app.voice import MAX_BYTES
 
 
 class Sender(BaseModel):
     """The part of the common format that text and voice share."""
-    model_config = ConfigDict(coerce_numbers_to_str=True)  # Telegram ids are numbers
-    channel: Literal["whatsapp", "telegram"]
+    model_config = ConfigDict(coerce_numbers_to_str=True)  # a phone number may arrive as a number
+    channel: Literal["whatsapp"]  # add a name here for each new chat app
     user_id: str = Field(min_length=1, max_length=64)
     message_id: str = Field(min_length=1, max_length=200)
 
@@ -64,7 +65,25 @@ def create_app(bot, secret: str) -> FastAPI:
         audio = message.audio.file.read(MAX_BYTES + 1)
         return Reply(reply=bot.handle(message.channel, message.user_id, message.message_id, None, audio))
 
+    @app.get("/bookings", dependencies=[Depends(only_n8n)])
+    def bookings() -> list[dict]:
+        """For the Google Sheets copy: booking details and the number to call, never chat text. n8n finds the row by booking number, so a moved booking updates its own row."""
+        return [{"booking_number": b["id"], "doctor": DOCTORS[b["doctor_id"]]["name"], "date": b["date"],
+                 "time": b["time"], "patient_name": plain(b["patient_name"]),
+                 "phone": phone(b["channel"], b["user_id"]), "status": b["status"]}
+                for b in bot.db.from_day(bot.now().date().isoformat())]
+
     return app
+
+
+def plain(text: str) -> str:
+    """Patients choose this text. A sheet would run a name like "=IMPORTXML(...)" as a formula."""
+    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+
+
+def phone(channel: str, user_id: str) -> str:
+    """WhatsApp ids are phone numbers without the plus. Ids from other apps are not, so staff see nothing there."""
+    return "+" + user_id if channel == "whatsapp" and user_id.isdigit() else ""
 
 
 def start() -> FastAPI:

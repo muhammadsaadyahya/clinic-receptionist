@@ -94,6 +94,8 @@ def run_case(case: dict, llm=None) -> dict:
                     add("booked", booking=b)
                 elif old[number]["status"] != b["status"]:
                     add("cancelled", booking=b)
+                elif (old[number]["date"], old[number]["time"]) != (b["date"], b["time"]):
+                    add("moved", booking=b)
             if state.interrupts:
                 add("confirm", action=state.values["pending_action"])
             if db.open_request("eval", "me") and not was_handed_over:

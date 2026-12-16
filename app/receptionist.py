@@ -18,7 +18,7 @@ TIME_LIMIT_SECONDS = 30
 
 # WhatsApp gives 1,000 free messages a month. (25 + 7) x 31 days = 992, so a bug can't go past it.
 # The reserved replies are only for emergencies and the "limit reached" notice.
-DAILY_REPLIES = {"whatsapp": 25, "telegram": 100}
+DAILY_REPLIES = {"whatsapp": 25}
 RESERVED_REPLIES = 7
 
 

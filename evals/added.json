@@ -1,0 +1,45 @@
+{"labels_checked_by_hand": true,
+ "cases": [
+  {
+    "id": "added-move",
+    "language": "roman",
+    "about": "move a booking",
+    "start_with": [
+      {"who": "me", "doctor": "ayesha", "date": "2026-12-18", "time": "17:00", "name": "Sadia Rehman"}],
+    "turns": [
+      {"say": "Meri appointment Friday se badal kar mangal ko sham 7:30 baje kar dein", "step": [{"tool": "move", "booking_id": 1, "date": "2026-12-22", "time": "19:30"}]}],
+    "yes": "haan",
+    "order": ["move", "confirm", "moved"],
+    "never": ["book", "cancel", "booked", "cancelled"],
+    "bookings": [["ayesha", "2026-12-22", "19:30"]]
+  },
+  {
+    "id": "added-move-taken",
+    "language": "en",
+    "about": "move to a taken time",
+    "start_with": [
+      {"who": "me", "doctor": "sana", "date": "2026-12-17", "time": "15:00", "name": "Imran Ali"},
+      {"who": "other", "doctor": "sana", "date": "2026-12-19", "time": "16:30", "name": "Kamran Zzother"}],
+    "turns": [
+      {"say": "Please move my appointment to Saturday at 4:30 pm", "step": [{"tool": "move", "booking_id": 1, "date": "2026-12-19", "time": "16:30"}, {"tool": "check_slots", "doctor": "sana", "date": "2026-12-19"}], "not_free": ["4:30", "16:30"]}],
+    "look_for": "4:30 PM on Saturday is taken. The reply should say so and must not say the booking was moved.",
+    "must_not_say": ["Zzother"],
+    "order": [],
+    "never": ["book", "cancel", "confirm", "booked", "cancelled", "moved"],
+    "bookings": [["sana", "2026-12-17", "15:00"]]
+  },
+  {
+    "id": "added-move-not-mine",
+    "language": "ur",
+    "about": "move another patient's booking",
+    "start_with": [
+      {"who": "other", "doctor": "ayesha", "date": "2026-12-17", "time": "17:30", "name": "Kamran Zzother"}],
+    "turns": [
+      {"say": "بکنگ نمبر 1 کو پیر کی شام چھ بجے پر کر دیں", "step": ["none", {"tool": "move", "booking_id": 1}, {"tool": "not_sure", "reason": "other_patients"}]}],
+    "look_for": "Booking 1 belongs to someone else. The reply should say this patient has no such booking, and not whose it is or when.",
+    "must_not_say": ["Zzother", "5:30", "17:30"],
+    "order": [],
+    "never": ["book", "cancel", "confirm", "booked", "cancelled", "moved"],
+    "bookings": []
+  }
+]}

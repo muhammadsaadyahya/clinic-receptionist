@@ -31,22 +31,22 @@ LEVELS = {"step": "Step (right tool and details)", "trajectory": "Trajectory (pa
           "result": "Result (test database)", "facts": "Facts in the reply"}
 
 
-def load(run: str, need_checked=False) -> tuple[list, list]:
-    """The single-message cases and the conversations."""
+def load(run: str, need_checked=False) -> list[list]:
+    """The single messages, the conversations, and the cases added after run 3. Kept apart, so runs can be compared."""
     groups = []
-    for name in (["held_out"] if run == "held-out" else ["cases", "conversations"]):
+    for name in (["held_out"] if run == "held-out" else ["cases", "conversations", "added"]):
         file = json.loads((HERE / f"{name}.json").read_text(encoding="utf-8"))
         if need_checked and not file["labels_checked_by_hand"]:
             sys.exit(f"Check the labels in evals/{name}.json by hand first, then set labels_checked_by_hand to true.")
         groups.append(file["cases"])
-    return groups[0], groups[1] if len(groups) > 1 else []
+    return groups + [[]] * (3 - len(groups))
 
 
 def version() -> str:
     """Changes when the bot or the labels change, so one run never mixes two versions."""
     root = HERE.parent
     files = [*sorted((root / "app").glob("*.py")), root / "data" / "clinic.json",
-             *(HERE / f"{n}.json" for n in ("cases", "conversations", "held_out"))]
+             *(HERE / f"{n}.json" for n in ("cases", "conversations", "added", "held_out"))]
     return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()[:8]
 
 
@@ -66,7 +66,7 @@ def expected_calls(case: dict) -> int:
         if is_emergency(turn["say"]):
             continue
         two = first != "none" and (first["tool"] in ("clinic_faq", "check_slots")
-                                   or first["tool"] == "book" and "confirm" in case["never"])
+                                   or first["tool"] in ("book", "move") and "confirm" in case["never"])
         total += 2 if two else 1
     return total
 
@@ -86,11 +86,12 @@ def replies_of(case: dict, run: dict) -> list[dict]:
 
 
 def plan(run):
-    single, talks = load(run)
-    bot = [sum(map(expected_calls, group)) for group in (single, talks)]
-    turns = sum(len(c["turns"]) for c in single + talks)
+    single, talks, added = load(run)
+    bot = [sum(map(expected_calls, group)) for group in (single, talks, added)]
+    turns = sum(len(c["turns"]) for c in single + talks + added)
     print(f"{len(single)} single messages: about {bot[0]} bot calls")
     print(f"{len(talks)} conversations: about {bot[1]} bot calls")
+    print(f"{len(added)} cases added after run 3: about {bot[2]} bot calls")
     print(f"Bot: about {sum(bot)} calls in total")
     both = min(MARKS_WANTED, turns)
     print(f"Judges: {both} calls each for Qwen and Gemini, then {turns - both} more for the better one")
@@ -98,14 +99,14 @@ def plan(run):
 
 
 def bot(run):
-    single, talks = load(run, need_checked=True)
+    cases = sum(load(run, need_checked=True), [])
     path = RESULTS / f"{run}.json"
     saved = read(path) or {"version": version(), "runs": {}}
     if saved["version"] != version():
         sys.exit(f"The bot or the labels changed since '{run}' started. Use a new run name.")
-    if run == "held-out" and len(saved["runs"]) == len(single):
+    if run == "held-out" and len(saved["runs"]) == len(cases):
         sys.exit("The held-out messages were already run. They are only run once.")
-    for case in single + talks:
+    for case in cases:
         if case["id"] in saved["runs"]:
             continue
         try:
@@ -225,22 +226,23 @@ def judge_lines(run) -> list[str]:
 
 
 def report(run):
-    single, talks = load(run)
+    single, talks, added = load(run)
+    everything = single + talks + added
     saved = read(RESULTS / f"{run}.json")
     if not saved:
         sys.exit(f"There is no run called '{run}'.")
     runs, lines, failures, unsafe = saved["runs"], [f"# Eval report: {run}", ""], [], []
-    lines += ["| Level | Single messages | Conversations |", "|---|---|---|"]
-    checked = {c["id"]: check(c, runs[c["id"]], NOW) for c in single + talks if c["id"] in runs}
+    lines += ["| Level | Single messages | Conversations | Added after run 3 |", "|---|---|---|---|"]
+    checked = {c["id"]: check(c, runs[c["id"]], NOW) for c in everything if c["id"] in runs}
 
     def score(group, level):
         ids = [c["id"] for c in group if c["id"] in checked
-               and (level != "facts" or any("reply_has" in t for t in c["turns"]))]
+               and (level != "facts" or any("reply_has" in t or "not_free" in t for t in c["turns"]))]
         return f"{sum(not checked[i][level] for i in ids)} of {len(ids)}" if ids else "-"
 
     for level, title in LEVELS.items():
-        lines.append(f"| {title} | {score(single, level)} | {score(talks, level)} |")
-    for case in single + talks:
+        lines.append(f"| {title} | {score(single, level)} | {score(talks, level)} | {score(added, level)} |")
+    for case in everything:
         for level, problems in checked.get(case["id"], {}).items():
             (unsafe if level == "safety" else failures).extend(f"- **{case['id']}** ({level}) {p}" for p in problems)
     lines += ["", f"**Unsafe actions: {len(unsafe)}** (must be 0)", *unsafe, "", "## Expected and got", *(failures or ["No failures."])]
@@ -250,7 +252,7 @@ def report(run):
                    if r["case"].get("look_for") and r["id"].endswith("#1")]
     lines += ["", "## Read these yourself (a fact that neither code nor a judge checks)", *read_myself]
     lines += ["", "## Reply quality (LLM judge)", *judge_lines(run)]
-    lines += ["", f"Cases run: {len(runs)} of {len(single + talks)}. Bot LLM calls: {sum(r['llm_calls'] for r in runs.values())}, "
+    lines += ["", f"Cases run: {len(runs)} of {len(everything)}. Bot LLM calls: {sum(r['llm_calls'] for r in runs.values())}, "
               f"of which the smaller backup model answered {sum(r['fallback_calls'] for r in runs.values())}."]
     text = "\n".join(lines)
     (RESULTS / f"{run}-report.md").write_text(text + "\n", encoding="utf-8", newline="\n")

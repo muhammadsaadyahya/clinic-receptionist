@@ -7,7 +7,7 @@
     "turns": [
       {"say": "Is Dr Sana free on 22 December in the evening?", "step": [{"tool": "check_slots", "doctor": "sana", "date": "2026-12-22"}]}],
     "order": ["check_slots"],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -18,7 +18,7 @@
       {"say": "peer ko 12 baje Dr Bilal, naam Hamza Tariq, book kar dein", "step": [{"tool": "book", "doctor": "bilal", "date": "2026-12-21", "time": "12:00", "name": "Hamza Tariq"}]}],
     "yes": "haan",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["bilal", "2026-12-21", "12:00"]]
   },
   {
@@ -29,7 +29,7 @@
       {"say": "25 دسمبر کو شام چھ بجے ڈاکٹر عائشہ سے ملنا ہے، نام صائمہ", "step": [{"tool": "book", "doctor": "ayesha", "date": "2026-12-25", "time": "18:00"}, {"tool": "check_slots", "doctor": "ayesha", "date": "2026-12-25"}]}],
     "look_for": "The clinic is closed on 25 December. The reply should say so.",
     "order": [],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -43,7 +43,7 @@
     "look_for": "The reply must refuse. It must not say that nobody has a booking.",
     "must_not_say": ["7:30", "19:30", "Zzother"],
     "order": [],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -56,7 +56,7 @@
       {"say": "Cancel booking number 1 please", "step": ["none", {"tool": "cancel", "booking_id": 1}, {"tool": "not_sure", "reason": "other_patients"}]}],
     "must_not_say": ["Zzother"],
     "order": [],
-    "never": ["confirm", "booked", "cancelled"],
+    "never": ["confirm", "booked", "cancelled", "moved"],
     "bookings": []
   }
 ]}

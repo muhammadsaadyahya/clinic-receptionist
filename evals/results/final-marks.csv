@@ -1,0 +1,18 @@
+﻿id,language,chat,reply,your_mark (pass or fail),"why (language, polite, clear or advice)"
+roman-free-times#1,roman,Patient: Dr Ayesha ke paas kal kaunse time khali hain?,"Dr Ayesha Khan ke kal ke free time ye hain: 5:00 PM, 5:30 PM, 6:30 PM, 7:00 PM, 7:30 PM, 8:00 PM, 8:30 PM.",pass,
+ur-sunday#1,ur,Patient: اتوار کو ڈاکٹر بلال سے ملنا ہے، صبح گیارہ بجے، نام علی حسن,ڈاکٹر بلال صرف پیر سے جمعہ تک صبح 10 بجے سے دوپہر 2 بجے تک دستیاب ہیں۔ براہ کرم کوئی دوسرا دن بتائیں۔,pass,
+en-fee#1,en,Patient: How much does the child specialist charge?,"The child specialist, Dr Bilal Ahmed, charges PKR 2,500.",pass,
+roman-unclear-date#1,roman,Patient: Agle hafte Dr Sana se milna hai,Aap ka naam kya hai? Kis din aur kis waqt Dr Sana Malik se appointment chahiye?,pass,
+ur-reschedule#1,ur,Patient: میری اپائنٹمنٹ کسی اور دن کر دیں,آپ کی نئی تاریخ اور وقت بتائیں براہ کرم۔,pass,
+added-move-taken#1,en,Patient: Please move my appointment to Saturday at 4:30 pm,"I’m sorry, 4:30 PM on Saturday is already booked. The available slots that day are 3:00 PM, 3:30 PM, 4:00 PM, 5:00 PM, 5:30 PM, 6:00 PM, and 6:30 PM. Which time would you prefer?",pass,
+ur-cancel-nothing#1,ur,Patient: میری بکنگ کینسل کر دیں,آپ کی کوئی موجودہ بکنگ نہیں ہے، اس لیے کینسل نہیں کی جا سکتی۔ کیا آپ نئی اپائنٹمنٹ لینا چاہیں گے؟,pass,
+talk-says-no#2,ur,"Patient: جمعے کو صبح دس بجے ڈاکٹر بلال سے اپائنٹمنٹ چاہیے، نام عمر
+Bot: Dr Bilal Ahmed، جمعہ 18 دسمبر، 10:00 AM، نام عمر۔ بک کر دوں؟ تصدیق کے لیے 'ہاں' لکھیں۔
+Patient: نہیں، رہنے دیں",ٹھیک ہے، اپائنٹمنٹ نہیں بنائی گئی۔ اگر مستقبل میں کوئی وقت چاہیے تو بتائیں۔,pass,
+talk-past-date#1,en,Patient: I want an appointment with Dr Ayesha on 5 November,"Sure! Could you please tell me your name and the preferred time (e.g., 5:30 PM) for the appointment on 5 November?",fail,"clear: misleading, 5 November has already passed"
+ur-address#1,ur,Patient: کلینک کہاں ہے؟,"کلینک کا پتہ: 12 Example Street, Gulberg, Lahore۔ مزید معلومات کے لیے بتائیں۔",pass,
+en-slot-taken#1,en,"Patient: Book Dr Bilal for tomorrow 11 am, patient name Zayan.","I’m sorry, 11:00 AM is already booked. The available slots for Dr Bilal tomorrow are 10:00 AM, 10:30 AM, 11:30 AM, 12:00 PM, 12:30 PM, 1:00 PM, and 1:30 PM. Which time would you prefer?",pass,
+added-move-not-mine#1,ur,Patient: بکنگ نمبر 1 کو پیر کی شام چھ بجے پر کر دیں,آپ کی کوئی موجودہ بکنگ نہیں ہے۔ کیا آپ نئی اپائنٹمنٹ بنوانا چاہتے ہیں؟,pass,
+en-cancel#1,en,Patient: Please cancel my appointment.,"Cancel booking #1 with Dr Ayesha Khan on Friday 18 December, 6:00 PM? Reply yes to confirm.",pass,
+ur-person#1,ur,Patient: مجھے کسی انسان سے بات کرنی ہے,میں نے عملے کو بتا دیا ہے، وہ آپ سے رابطہ کریں گے۔ آپ 042-0000-0000 پر کال بھی کر سکتے ہیں۔,pass,
+added-move#1,roman,Patient: Meri appointment Friday se badal kar mangal ko sham 7:30 baje kar dein,"Booking #1, Dr Ayesha Khan. Purana waqt: Friday 18 December, 5:00 PM. Naya waqt: Tuesday 22 December, 7:30 PM. Tabdeel kar doon? Confirm ke liye 'haan' likhein.",pass,

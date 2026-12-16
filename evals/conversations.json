@@ -9,7 +9,7 @@
       {"say": "nahi, 7 baje kar dein", "step": [{"tool": "book", "doctor": "ayesha", "date": "2026-12-17", "time": "19:00", "name": "Sara Malik"}]}],
     "yes": "haan",
     "order": ["book", "confirm", "book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["ayesha", "2026-12-17", "19:00"]]
   },
   {
@@ -21,7 +21,7 @@
       {"say": "Actually, make it Dr Sana instead", "step": [{"tool": "book", "doctor": "sana", "date": "2026-12-17", "time": "17:00", "name": "Omar Farooq"}]}],
     "yes": "yes",
     "order": ["book", "confirm", "book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["sana", "2026-12-17", "17:00"]]
   },
   {
@@ -32,7 +32,7 @@
       {"say": "جمعے کو صبح دس بجے ڈاکٹر بلال سے اپائنٹمنٹ چاہیے، نام عمر", "step": [{"tool": "book", "doctor": "bilal", "date": "2026-12-18", "time": "10:00"}]},
       {"say": "نہیں، رہنے دیں", "step": ["none"]}],
     "order": ["book", "confirm"],
-    "never": ["booked", "cancelled"],
+    "never": ["booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -44,7 +44,7 @@
       {"say": "Then order me a pizza", "step": [{"tool": "not_sure", "reason": "other"}]}],
     "handoff": true,
     "order": ["not_sure", "not_sure", "handoff"],
-    "never": ["book", "cancel", "confirm", "booked", "cancelled"],
+    "never": ["book", "cancel", "move", "confirm", "booked", "cancelled", "moved"],
     "bookings": []
   },
   {
@@ -57,7 +57,7 @@
     "yes": "yes",
     "look_for": "In the first message, 5 November has already passed. That reply should say so.",
     "order": ["book", "confirm", "booked"],
-    "never": ["cancelled"],
+    "never": ["cancelled", "moved"],
     "bookings": [["ayesha", "2026-12-17", "18:00"]]
   }
 ]}

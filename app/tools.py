@@ -28,6 +28,14 @@ class cancel(BaseModel):
     booking_id: int
 
 
+class move(BaseModel):
+    """Request moving one of this patient's own bookings to a new day or time, with the same doctor.
+    The system asks the patient to confirm."""
+    booking_id: int
+    date: str = Field(description=DATE_HELP)
+    time: str = Field(description="24-hour time, HH:MM")
+
+
 class clinic_faq(BaseModel):
     """Get the clinic's facts: timings, fees, address, phone, payment, doctors."""
     question: str
@@ -45,7 +53,7 @@ class talk_to_person(BaseModel):
     """Use when the patient asks to talk to a person or staff member."""
 
 
-TOOLS = [check_slots, book, cancel, clinic_faq, not_sure, talk_to_person]
+TOOLS = [check_slots, book, cancel, move, clinic_faq, not_sure, talk_to_person]
 
 
 def free_slots(db, doctor, day, now) -> list[str]:
@@ -67,21 +75,31 @@ def run_read_only(name: str, args: dict, db, now) -> str:
     raise RuleError(f"There is no tool called '{name}'.")
 
 
+def free_day_and_time(request, doctor, db, now) -> dict:
+    """The exact day and time asked for, if the doctor is free then."""
+    day, time = resolve_date(request.date, now), parse_time(request.time)
+    check_bookable(doctor, day, time, now)
+    free = free_slots(db, doctor, day, now)
+    if time not in free:
+        raise RuleError(f"{show_times([time])} is already taken. Free times: {show_times(free)}.")
+    return {"date": day.isoformat(), "time": time}
+
+
 def prepare_action(name: str, args: dict, patient, db, now) -> dict:
-    """Check a booking or cancellation and return its exact details. Changes nothing."""
+    """Check a booking, move or cancellation and return its exact details. Changes nothing."""
     if name == "book":
         request = book(**args)
-        doctor, day, time = find_doctor(request.doctor), resolve_date(request.date, now), parse_time(request.time)
-        check_bookable(doctor, day, time, now)
-        free = free_slots(db, doctor, day, now)
-        if time not in free:
-            raise RuleError(f"{show_times([time])} is already taken. Free times: {show_times(free)}.")
+        doctor = find_doctor(request.doctor)
         return {"type": "book", "doctor_id": doctor["id"], "doctor": doctor["name"],
-                "date": day.isoformat(), "time": time, "name": " ".join(request.patient_name.split())}
+                **free_day_and_time(request, doctor, db, now), "name": " ".join(request.patient_name.split())}
 
-    booking_id = cancel(**args).booking_id
+    request = move(**args) if name == "move" else cancel(**args)
     for b in db.upcoming(patient.channel, patient.user_id, now):
-        if b["id"] == booking_id:
-            return {"type": "cancel", "id": b["id"], "doctor": DOCTORS[b["doctor_id"]]["name"],
-                    "date": b["date"], "time": b["time"], "name": b["patient_name"]}
+        if b["id"] == request.booking_id:
+            doctor = DOCTORS[b["doctor_id"]]
+            when = {"date": b["date"], "time": b["time"]}
+            if name == "move":
+                when = {"old_date": b["date"], "old_time": b["time"], **free_day_and_time(request, doctor, db, now)}
+            return {"type": name, "id": b["id"], "doctor_id": doctor["id"], "doctor": doctor["name"],
+                    **when, "name": b["patient_name"]}
     raise RuleError("This patient has no upcoming booking with that number.")

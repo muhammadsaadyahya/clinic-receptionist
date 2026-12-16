@@ -1,0 +1,39 @@
+# n8n:        docker compose up -d n8n
+# ngrok on:   docker compose --profile tunnel up -d ngrok
+# ngrok off:  docker compose stop ngrok
+# NGROK_DOMAIN and NGROK_AUTHTOKEN come from .env
+
+services:
+  n8n:
+    image: n8nio/n8n:stable
+    ports:
+      - "127.0.0.1:5678:5678"   # the editor opens only on this computer
+    environment:
+      WEBHOOK_URL: https://${NGROK_DOMAIN:-localhost}/
+      N8N_PROXY_HOPS: "1"
+      GENERIC_TIMEZONE: Asia/Karachi
+      TZ: Asia/Karachi
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      # Don't keep patients' messages in n8n's history
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    profiles: [tunnel]          # never starts by accident
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    # inspect=false: ngrok keeps no copy of the messages
+    command: http http://n8n:5678 --url=https://${NGROK_DOMAIN:-} --traffic-policy-file=/policy.yml --inspect=false --log=stdout --log-level=warn
+    volumes:
+      - ./ngrok-policy.yml:/policy.yml:ro
+    depends_on: [n8n]
+
+volumes:
+  n8n_data:

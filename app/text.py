@@ -76,6 +76,14 @@ MESSAGES = {
         "en": "Sorry, I'm having a problem right now. Please try again in a few minutes or call {phone}.",
         "roman": "Maazrat, abhi system mein masla hai. Thori dair baad koshish karein ya {phone} par call karein.",
         "ur": "معذرت، ابھی سسٹم میں مسئلہ ہے۔ تھوڑی دیر بعد کوشش کریں یا {phone} پر کال کریں۔"},
+    "limit": {
+        "en": "Our chat has reached its limit for today. Please call {phone} or write again tomorrow.",
+        "roman": "Aaj ke liye hamari chat ki limit poori ho gayi hai. {phone} par call karein ya kal dobara likhein.",
+        "ur": "آج کے لیے ہماری چیٹ کی حد پوری ہو گئی ہے۔ {phone} پر کال کریں یا کل دوبارہ لکھیں۔"},
+    "text_only": {
+        "en": "Sorry, I can only read text messages.",
+        "roman": "Maazrat, main sirf text message parh sakta hoon.",
+        "ur": "معذرت، میں صرف ٹیکسٹ میسج پڑھ سکتا ہوں۔"},
     "unsure": {
         "en": "Sorry, I didn't understand, or it's something I can't help with. I can answer clinic questions and book or cancel appointments. Could you say it another way?",
         "roman": "Maazrat, main samajh nahi saka ya is mein madad nahi kar sakta. Main clinic ki maloomat de sakta hoon aur appointment book ya cancel kar sakta hoon. Dobara bata dein?",

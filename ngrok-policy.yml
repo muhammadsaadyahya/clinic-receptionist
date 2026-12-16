@@ -1,0 +1,8 @@
+# Only webhook addresses are reachable from the internet. The n8n editor and its login are not.
+on_http_request:
+  - expressions:
+      - "!(req.url.path.startsWith('/webhook/') || req.url.path.startsWith('/webhook-test/'))"
+    actions:
+      - type: deny
+        config:
+          status_code: 404

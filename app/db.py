@@ -1,4 +1,4 @@
-"""SQLite storage: bookings, chats that need staff, and handled message ids."""
+"""SQLite storage: bookings, chats that need staff, and handled message ids and daily reply counts."""
 import sqlite3
 from contextlib import contextmanager
 
@@ -28,6 +28,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_open_request_per_chat
 CREATE TABLE IF NOT EXISTS handled_messages (
     channel TEXT NOT NULL, message_id TEXT NOT NULL,
     PRIMARY KEY (channel, message_id)
+);
+
+CREATE TABLE IF NOT EXISTS daily_replies (
+    channel TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL,
+    PRIMARY KEY (channel, day)
 );
 """
 
@@ -95,6 +100,14 @@ class Database:
             row = con.execute("SELECT * FROM help_requests WHERE channel = ? AND user_id = ?"
                               " AND status = 'open'", (channel, user_id)).fetchone()
             return dict(row) if row else None
+
+    def count_reply(self, channel, day, limit) -> bool:
+        """Count one more reply. False, and not counted, if the day's limit is already reached."""
+        with self._connect() as con:
+            return con.execute(
+                "INSERT INTO daily_replies VALUES (?, ?, 1)"
+                " ON CONFLICT (channel, day) DO UPDATE SET count = count + 1 WHERE count < ?",
+                (channel, day, limit)).rowcount == 1
 
     def first_time_seen(self, channel, message_id) -> bool:
         with self._connect() as con:

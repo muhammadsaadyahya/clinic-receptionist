@@ -59,7 +59,8 @@ def run_read_only(name: str, args: dict, db, now) -> str:
         request = check_slots(**args)
         doctor, day = find_doctor(request.doctor), resolve_date(request.date, now)
         slots = free_slots(db, doctor, day, now)
-        return f"{doctor['name']}, {day:%A} {day}: free times: {show_times(slots)}. Tell the patient these times."
+        return (f"{doctor['name']}, {day:%A} {day}: free times: {show_times(slots)}. "
+                "If the patient already gave a free time and a name, call book now. Otherwise tell them these times.")
     if name == "clinic_faq":
         # The file is small, so we return all of it and the LLM picks the answer.
         return json.dumps(CLINIC, ensure_ascii=False)

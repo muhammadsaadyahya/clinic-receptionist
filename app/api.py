@@ -5,22 +5,32 @@ Start it with: .venv\\Scripts\\python.exe -m uvicorn app.api:start --factory --p
 import os
 import secrets
 import sqlite3
-from typing import Literal
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.voice import MAX_BYTES
 
-class Message(BaseModel):
-    """The common format. It looks the same whichever app the patient used."""
+
+class Sender(BaseModel):
+    """The part of the common format that text and voice share."""
     model_config = ConfigDict(coerce_numbers_to_str=True)  # Telegram ids are numbers
     channel: Literal["whatsapp", "telegram"]
     user_id: str = Field(min_length=1, max_length=64)
     message_id: str = Field(min_length=1, max_length=200)
+
+
+class Message(Sender):
+    """The common format. It looks the same whichever app the patient used."""
     text: str | None = Field(default=None, max_length=5000)
+
+
+class VoiceMessage(Sender):
+    audio: UploadFile
 
 
 class Reply(BaseModel):
@@ -49,6 +59,11 @@ def create_app(bot, secret: str) -> FastAPI:
     def messages(message: Message) -> Reply:
         return Reply(reply=bot.handle(message.channel, message.user_id, message.message_id, message.text))
 
+    @app.post("/voice", dependencies=[Depends(only_n8n)])
+    def voice(message: Annotated[VoiceMessage, Form(media_type="multipart/form-data")]) -> Reply:
+        audio = message.audio.file.read(MAX_BYTES + 1)
+        return Reply(reply=bot.handle(message.channel, message.user_id, message.message_id, None, audio))
+
     return app
 
 
@@ -59,8 +74,10 @@ def start() -> FastAPI:
     from app.db import Database
     from app.llm import make_llm
     from app.receptionist import Receptionist
+    from app.voice import Transcriber, groq_whisper
 
     load_dotenv()
     memory = SqliteSaver(sqlite3.connect("data/conversations.db", check_same_thread=False))
-    bot = Receptionist(make_llm(), Database("data/clinic.db"), memory)
+    db = Database("data/clinic.db")
+    bot = Receptionist(make_llm(), db, memory, transcriber=Transcriber(db, groq_whisper()))
     return create_app(bot, os.getenv("API_SECRET", ""))

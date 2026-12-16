@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS handled_messages (
     PRIMARY KEY (channel, message_id)
 );
 
+-- Voice notes already transcribed, kept for one day
+CREATE TABLE IF NOT EXISTS transcripts (
+    fingerprint TEXT PRIMARY KEY, text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS daily_replies (
     channel TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL,
     PRIMARY KEY (channel, day)
@@ -101,13 +107,23 @@ class Database:
                               " AND status = 'open'", (channel, user_id)).fetchone()
             return dict(row) if row else None
 
+    def saved_transcript(self, fingerprint) -> str | None:
+        with self._connect() as con:
+            con.execute("DELETE FROM transcripts WHERE created_at < datetime('now', '-1 day')")
+            row = con.execute("SELECT text FROM transcripts WHERE fingerprint = ?", (fingerprint,)).fetchone()
+            return row["text"] if row else None
+
+    def save_transcript(self, fingerprint, text) -> None:
+        with self._connect() as con:
+            con.execute("INSERT OR REPLACE INTO transcripts (fingerprint, text) VALUES (?, ?)", (fingerprint, text))
+
     def count_reply(self, channel, day, limit) -> bool:
         """Count one more reply. False, and not counted, if the day's limit is already reached."""
         with self._connect() as con:
             return con.execute(
-                "INSERT INTO daily_replies VALUES (?, ?, 1)"
+                "INSERT INTO daily_replies SELECT ?, ?, 1 WHERE ? > 0"
                 " ON CONFLICT (channel, day) DO UPDATE SET count = count + 1 WHERE count < ?",
-                (channel, day, limit)).rowcount == 1
+                (channel, day, limit, limit)).rowcount == 1
 
     def first_time_seen(self, channel, message_id) -> bool:
         with self._connect() as con:

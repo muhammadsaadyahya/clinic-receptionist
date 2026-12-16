@@ -10,7 +10,8 @@ from langgraph.types import Command
 
 from app.graph import PHONE, Patient, build_graph
 from app.rules import now_karachi
-from app.text import detect_language, is_emergency, say
+from app.text import detect_language, is_emergency, is_no, is_unclear, say
+from app.voice import VoiceProblem
 
 log = logging.getLogger(__name__)
 TIME_LIMIT_SECONDS = 30
@@ -22,25 +23,33 @@ RESERVED_REPLIES = 7
 
 
 class Receptionist:
-    def __init__(self, llm, db, checkpointer, now=now_karachi):
-        self.db, self.now = db, now
+    def __init__(self, llm, db, checkpointer, now=now_karachi, transcriber=None):
+        self.db, self.now, self.transcriber = db, now, transcriber
         self.graph = build_graph(llm, db, checkpointer, now)
         self.locks = defaultdict(Lock)  # one message at a time per patient
 
-    def handle(self, channel: str, user_id: str, message_id: str, text: str | None) -> str | None:
+    def handle(self, channel: str, user_id: str, message_id: str, text: str | None,
+               audio: bytes | None = None) -> str | None:
         """Return the reply, or None if nothing should be sent."""
         thread_id = f"{channel}:{user_id}"
-        text = (text or "").strip()
+        text, heard = (text or "").strip(), None
         try:
             if not self.db.first_time_seen(channel, message_id):
                 return None
             if not self._may_reply(channel, urgent=is_emergency(text)):
                 return self._limit_notice(channel, user_id, text)
+            if audio is not None:
+                # Done here and not in the graph: graph state is saved to disk, and audio must not be.
+                # A voice "haan" also has to become text before a paused graph can continue.
+                heard = self.transcriber.listen(audio)
+                text = heard.text
             if not text:  # a photo, sticker or location
                 return say("text_only", "roman")
             with self.locks[thread_id]:
                 patient = Patient(channel, user_id, time.monotonic() + TIME_LIMIT_SECONDS)
-                return self._run(thread_id, patient, text)
+                return self._run(thread_id, patient, text, heard)
+        except VoiceProblem as problem:
+            return say(problem.key, self._chat_state(thread_id).values.get("language", "roman"))
         except Exception as error:  # never leave the patient without a reply
             # Only the error type and place: the full error could contain the patient's words.
             place = traceback.extract_tb(error.__traceback__)[-1]
@@ -65,10 +74,22 @@ class Receptionist:
     def _today(self) -> str:
         return self.now().date().isoformat()
 
-    def _run(self, thread_id: str, patient: Patient, text: str) -> str:
+    def _chat_state(self, thread_id: str):
+        return self.graph.get_state({"configurable": {"thread_id": thread_id}})
+
+    def _run(self, thread_id: str, patient: Patient, text: str, heard=None) -> str:
         config = {"configurable": {"thread_id": thread_id}}
-        paused = bool(self.graph.get_state(config).interrupts)
-        step = Command(resume=text) if paused else {"messages": [HumanMessage(text)]}
+        state = self._chat_state(thread_id)
+        question = state.interrupts[0].value if state.interrupts else None  # waiting for a yes
+        if heard:
+            before = state.values.get("language")
+            patient.voice_language = before if heard.close and before else heard.language
+            if question and is_no(heard.other):
+                text = heard.other  # a clear no in either version stops the booking
+            elif question and is_unclear(text):
+                # The graph is not resumed, so the same booking keeps waiting.
+                return f"{say('unclear_yes', patient.voice_language)}\n{question}"
+        step = Command(resume=text) if question else {"messages": [HumanMessage(text)]}
         result = self.graph.invoke(step, config, context=patient)
         if result.get("__interrupt__"):
             return result["__interrupt__"][0].value

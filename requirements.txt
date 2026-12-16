@@ -8,3 +8,8 @@ pytest>=8
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 httpx<1
+python-multipart<1
+truststore<1
+onnxruntime==1.32.0
+numpy==2.4.6
+soundfile==0.14.0

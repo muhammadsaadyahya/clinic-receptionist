@@ -20,7 +20,8 @@ WEEKDAYS = {
     "tuesday": 1, "mangal": 1, "منگل": 1,
     "wednesday": 2, "budh": 2, "بدھ": 2,
     "thursday": 3, "jumerat": 3, "jumeraat": 3, "جمعرات": 3,
-    "friday": 4, "juma": 4, "jumma": 4, "جمعہ": 4,
+    "friday": 4, "juma": 4, "jumma": 4, "jume": 4, "jumme": 4, "jumay": 4, "jummay": 4, "jummah": 4,
+    "جمعہ": 4, "جمعے": 4,  # جمعے is how جمعہ is written before کو
     "saturday": 5, "hafta": 5, "ہفتہ": 5,
     "sunday": 6, "itwar": 6, "itwaar": 6, "اتوار": 6,
 }

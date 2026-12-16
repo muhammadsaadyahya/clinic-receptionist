@@ -2,29 +2,41 @@
 import re
 from datetime import date, datetime
 
+from app.rules import DAYS_FROM_TODAY, DOCTORS, WEEKDAYS
+
 NO = r"(nahi|nahin|nai|nhi|ni)"
 IN = r"(mein|mai|main|me|m)"
+MORE = r"(\w+ ){0,4}"  # room for words like "bohat zyada" in between
 EMERGENCY = [re.compile(p) for p in (
     # English
-    r"chest (\w+ )?(pain|hurt|tight)", r"pain (in|on) (\w+ )?chest", r"heart attack",
-    r"(cant|cannot|can not|unable to|not able to|hard to) breathe?\b", r"(trouble|difficulty|problem) (in )?breathing",
+    r"chest (\w+ ){0,2}(pain|hurt|tight)", r"pain (in|on) (\w+ )?chest", r"heart attack",
+    r"(cant|cannot|can not|unable to|not able to|hard to) breathe?\b", r"(trouble|difficulty|problems?) (in |with )?breathing", r"(difficult|struggling|struggles) to breathe",
     r"not breathing", r"(heavy|severe|too much) bleeding", r"bleeding (\w+ )?(heavily|badly|a lot|wont stop)",
     r"unconscious",
     # Roman Urdu
-    rf"(see?n|chh?at)\w* {IN} (\w+ )?(\w+ )?dard", r"dil ka daura",
-    rf"sa+ns (\w+ )?(\w+ )?(\w+ )?{NO}\b", rf"sa+ns (\w+ )?{IN} (mushkil|masla|takleef)",
+    rf"(see?n|chh?at)\w* {IN} {MORE}dard", r"dil ka daura",
+    rf"sa+ns (\w+ )?(\w+ )?(\w+ )?{NO}\b", rf"sa+ns (\w+ )?{IN} {MORE}(mushkil|masla|takleef|dikkat|problem)",
     r"(bohat|bahut|boht|bht|zyada|ziada) (\w+ )?kho+n", r"kho+n (\w+ )?(beh|bah)\b",
     rf"kho+n (\w+ )?{NO} ruk", r"kho+n (\w+ )?(bohat|bahut|boht|bht|zyada|ziada)", r"be ?hosh",
     # Urdu
-    r"(سینے|سینہ|چھاتی) میں (\w+ )?(\w+ )?درد", r"دل کا دورہ", r"سانس (\w+ )?(\w+ )?(\w+ )?نہیں",
-    r"سانس (\w+ )?میں (مشکل|دشواری|تکلیف)", r"(بہت|زیادہ) (\w+ )?خون", r"خون (\w+ )?بہہ",
+    r"(سینے|سینہ|چھاتی) میں (\w+ ){0,4}درد", r"دل کا دورہ", r"سانس (\w+ )?(\w+ )?(\w+ )?نہیں",
+    r"سانس (\w+ )?میں (\w+ ){0,4}(مشکل|دشواری|تکلیف|دقت|مسئلہ)", r"(بہت|زیادہ) (\w+ )?خون", r"خون (\w+ )?بہہ",
     r"خون (\w+ )?(بہت|زیادہ)", r"خون (\w+ )?نہیں رک", r"بے ?ہوش",
+    # English words in Urdu letters, as Whisper writes them
+    r"(چیسٹ|چیست|چسٹ) (\w+ )?(پین|درد)", r"ہارٹ ?(اٹیک|ایٹیک)", r"(ہیوی|بہت|زیادہ) بلیڈنگ",
+    r"(کانٹ|کینٹ|ناٹ) بری[تد]ھ?",
 )]
 
 YES = {"yes", "y", "yes please", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "sure",
        "haan", "han", "haan ji", "han ji", "ji", "jee", "ji haan", "ji han", "jee haan",
        "theek hai", "thik hai", "theek", "kar dein", "kar dain", "haan kar dein", "ji kar dein",
-       "ہاں", "جی", "جی ہاں", "ہاں جی", "ٹھیک ہے", "ٹھیک", "کر دیں", "ہاں کر دیں", "جی کر دیں"}
+       "ہاں", "جی", "جی ہاں", "ہاں جی", "ٹھیک ہے", "ٹھیک", "کر دیں", "ہاں کر دیں", "جی کر دیں",
+       "haan please", "یس", "یس پلیز", "ہاں پلیز", "اوکے"}
+CLEAR_NO = {"no", "nope", "no thanks", "no thank you", "nahi", "nahin", "nai", "ji nahi", "ji nahin",
+            "نہیں", "نہ", "نا", "نو", "جی نہیں"}
+# A short reply with one of these is a new detail, like "kal" or "6 baje", and not a badly heard yes.
+DETAIL = re.compile(r"\d|\b(baje|bajay|am|pm|cancel|change|doctor|dr|بجے|کینسل|ڈاکٹر)\b")
+KNOWN_WORDS = {*DAYS_FROM_TODAY, *WEEKDAYS, *(w for d in DOCTORS.values() for w in d["name"].lower().split())}
 
 ROMAN_URDU = set("hai hain ka ki ke ko se kal aaj parson chahiye chahye mujhe muje mera meri kya kab kitni "
                  "kitna baje haan nahi nahin kar dein karna karwana karni aap mein theek shukriya salam "
@@ -57,6 +69,18 @@ def is_yes(text: str) -> bool:
     return normalise(text) in YES
 
 
+def is_no(text: str) -> bool:
+    return normalise(text) in CLEAR_NO
+
+
+def is_unclear(text: str) -> bool:
+    """One or two words that are not a yes, a no or a new detail, like "Ha!" for "haan"."""
+    clean = normalise(text)
+    words = clean.split()
+    return (len(words) <= 2 and not is_yes(text) and not is_no(text) and not is_emergency(text)
+            and not DETAIL.search(clean) and not KNOWN_WORDS & {clean, *words})
+
+
 def detect_language(text: str, previous: str = "en") -> str:
     if re.search(r"[؀-ۿ]", text):
         return "ur"
@@ -81,9 +105,25 @@ MESSAGES = {
         "roman": "Aaj ke liye hamari chat ki limit poori ho gayi hai. {phone} par call karein ya kal dobara likhein.",
         "ur": "آج کے لیے ہماری چیٹ کی حد پوری ہو گئی ہے۔ {phone} پر کال کریں یا کل دوبارہ لکھیں۔"},
     "text_only": {
-        "en": "Sorry, I can only read text messages.",
-        "roman": "Maazrat, main sirf text message parh sakta hoon.",
-        "ur": "معذرت، میں صرف ٹیکسٹ میسج پڑھ سکتا ہوں۔"},
+        "en": "Sorry, I can only understand text messages and voice notes.",
+        "roman": "Maazrat, main sirf text message aur voice note samajh sakta hoon.",
+        "ur": "معذرت، میں صرف ٹیکسٹ میسج اور وائس نوٹ سمجھ سکتا ہوں۔"},
+    "voice_failed": {
+        "en": "Sorry, I couldn't understand the voice note. Please type your message.",
+        "roman": "Maazrat, voice note samajh nahi aaya. Apna message likh kar bhej dein.",
+        "ur": "معذرت، وائس نوٹ سمجھ نہیں آیا۔ اپنا پیغام لکھ کر بھیج دیں۔"},
+    "unclear_yes": {
+        "en": "Sorry, I didn't catch that. Nothing has changed yet. Please type yes or no.",
+        "roman": "Maazrat, jawab samajh nahi aaya. Abhi kuch nahi badla. 'haan' ya 'nahi' likh dein.",
+        "ur": "معذرت، جواب سمجھ نہیں آیا۔ ابھی کچھ نہیں بدلا۔ 'ہاں' یا 'نہیں' لکھ دیں۔"},
+    "no_speech": {
+        "en": "I couldn't hear anyone in the voice note. Please send it again or type your message.",
+        "roman": "Voice note mein awaz sunai nahi di. Dobara bhejein ya apna message likh dein.",
+        "ur": "وائس نوٹ میں آواز سنائی نہیں دی۔ دوبارہ بھیجیں یا اپنا پیغام لکھ دیں۔"},
+    "voice_too_long": {
+        "en": "Please send a voice note of up to 60 seconds, or type your message.",
+        "roman": "60 second tak ka voice note bhejein, ya apna message likh dein.",
+        "ur": "60 سیکنڈ تک کا وائس نوٹ بھیجیں، یا اپنا پیغام لکھ دیں۔"},
     "unsure": {
         "en": "Sorry, I didn't understand, or it's something I can't help with. I can answer clinic questions and book or cancel appointments. Could you say it another way?",
         "roman": "Maazrat, main samajh nahi saka ya is mein madad nahi kar sakta. Main clinic ki maloomat de sakta hoon aur appointment book ya cancel kar sakta hoon. Dobara bata dein?",

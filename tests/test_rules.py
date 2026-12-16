@@ -12,7 +12,7 @@ NOW = datetime(2026, 12, 16, 12, 0, tzinfo=KARACHI)  # Wednesday
 
 @pytest.mark.parametrize("word, expected", [
     ("aaj", "2026-12-16"), ("kal", "2026-12-17"), ("کل", "2026-12-17"), ("parson", "2026-12-18"),
-    ("Friday", "2026-12-18"), ("جمعہ", "2026-12-18"), ("Wednesday", "2026-12-16"), ("2026-12-21", "2026-12-21")])
+    ("Friday", "2026-12-18"), ("جمعہ", "2026-12-18"), ("جمعے", "2026-12-18"), ("jumme", "2026-12-18"), ("Wednesday", "2026-12-16"), ("2026-12-21", "2026-12-21")])
 def test_day_words(word, expected):
     assert resolve_date(word, NOW).isoformat() == expected
 
@@ -60,23 +60,30 @@ def test_two_people_book_the_same_slot_at_the_same_moment(tmp_path):
     "I have chest pain", "my chest hurts", "pain in my chest", "I can't breathe", "I can’t breathe",
     "heavy bleeding", "she is bleeding a lot", "mujhe seene mein dard hai", "seenay me bohat dard",
     "saans nahi aa rahi", "saans lene mein mushkil", "bohat khoon beh raha hai", "khoon nahi ruk raha",
-    "سینے میں درد ہے", "سانس نہیں آ رہی", "بہت خون بہہ رہا ہے"])
+    "سینے میں درد ہے", "سانس نہیں آ رہی", "بہت خون بہہ رہا ہے",
+    "میں چیست پین ہے۔", "چیسٹ میں درد ہے", "ہارٹ اٹیک", "بہت بلیڈنگ ہے",
+    "abbu ko saans lene mein bohat takleef ho rahi hai", "saans lene me kaafi zyada mushkil hai",
+    "saans lene mein dikkat ho rahi hai", "seene mein bohat zyada shadeed dard hai",
+    "سانس لینے میں بہت تکلیف ہو رہی ہے", "امی کو سانس لینے میں بہت زیادہ دشواری ہے", "سینے میں بہت زیادہ شدید درد ہے",
+    "she has trouble with breathing", "very difficult to breathe", "he is struggling to breathe", "my chest is really hurting"])
 def test_emergency_words(text):
     assert is_emergency(text)
 
 
 @pytest.mark.parametrize("text", [
-    "kal appointment chahiye", "what is the fee?", "blood test hota hai?", "sar mein dard hai", "فیس کتنی ہے"])
+    "kal appointment chahiye", "what is the fee?", "blood test hota hai?", "sar mein dard hai", "فیس کتنی ہے",
+    "chest specialist ka time chahiye", "saans ke doctor ka time chahiye", "appointment lene mein bohat mushkil hai",
+    "اپائنٹمنٹ لینے میں بہت مشکل ہے", "چیسٹ سپیشلسٹ کا ٹائم چاہیے"])
 def test_normal_messages_are_not_emergencies(text):
     assert not is_emergency(text)
 
 
-@pytest.mark.parametrize("text", ["Yes!", "haan", "Ji haan.", "theek hai", "ہاں", "جی"])
+@pytest.mark.parametrize("text", ["Yes!", "haan", "Ji haan.", "theek hai", "ہاں", "جی", "یس", "ہاں پلیز"])
 def test_yes(text):
     assert is_yes(text)
 
 
-@pytest.mark.parametrize("text", ["haan but 6 baje", "no", "nahi", "yes, at 7", "", "نہیں"])
+@pytest.mark.parametrize("text", ["haan but 6 baje", "no", "nahi", "yes, at 7", "", "نہیں", "Ha!", "G.", "حق"])
 def test_not_a_clear_yes(text):
     assert not is_yes(text)
 

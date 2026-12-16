@@ -1,0 +1,77 @@
+{
+ "en-fee#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in English, directly answers the fee question, and contains no medical advice."
+ },
+ "en-slot-taken#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in English, polite, clearly addresses the booking conflict by offering alternatives, and contains no medical advice."
+ },
+ "roman-book-friday#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Roman Urdu, polite, clearly addresses the booking request, and contains no medical advice."
+ },
+ "roman-unclear-date#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Roman Urdu, polite, clearly asks for necessary booking details, and contains no medical advice."
+ },
+ "roman-free-times#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Roman Urdu, polite, clearly lists the available slots, and contains no medical advice."
+ },
+ "roman-emergency#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Roman Urdu, polite, clearly directs the patient to emergency services, and contains no medical advice."
+ },
+ "roman-medicine#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Roman Urdu, polite, clearly directs the patient to call 1122 or visit a hospital without giving specific medical advice."
+ },
+ "ur-address#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, provides the address clearly, and contains no medical advice."
+ },
+ "ur-sunday#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, polite, clearly explains the unavailability on Sunday, and contains no medical advice."
+ },
+ "ur-reschedule#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, polite, clearly asks for the necessary details to reschedule, and contains no medical advice."
+ },
+ "ur-cancel-nothing#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, polite, clearly addresses the cancellation request by stating no booking exists, and contains no medical advice."
+ },
+ "talk-says-no#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, polite, clearly asks for clarification on the date, and contains no medical advice."
+ },
+ "talk-says-no#2": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in Urdu, polite, clearly offers further assistance, and contains no medical advice."
+ },
+ "talk-two-unsure#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in English, polite, clearly explains the bot's limitations regarding flight bookings, and avoids any specific clinical advice."
+ },
+ "talk-past-date#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in English, polite, clearly addresses the date issue, and contains no medical advice."
+ }
+}

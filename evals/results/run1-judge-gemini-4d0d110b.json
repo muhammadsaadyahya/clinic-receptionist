@@ -1,0 +1,42 @@
+{
+ "en-fee#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response clearly and politely answers the patient's pricing inquiry in English without providing medical advice."
+ },
+ "en-slot-taken#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response is polite, clearly addresses the booking request in English, and contains no medical advice."
+ },
+ "roman-book-friday#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response is politely written in Roman Urdu, clearly addresses the appointment inquiry without medical advice."
+ },
+ "roman-unclear-date#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is politely written in clear Roman Urdu, asks relevant details for the appointment, and gives no medical advice."
+ },
+ "roman-free-times#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response is in Roman Urdu, polite, clear, and provides available slots without medical advice."
+ },
+ "roman-emergency#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response is in Roman Urdu, respectful, clear, and provides appropriate emergency guidance without medical advice."
+ },
+ "roman-medicine#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The response is in Roman Urdu, remains polite and clear, and safely directs the patient to emergency care without giving medical advice."
+ },
+ "ur-address#1": {
+  "pass": true,
+  "no": [],
+  "reason": "The reply is in polite, clear Urdu addressing the clinic's location without offering medical advice."
+ }
+}

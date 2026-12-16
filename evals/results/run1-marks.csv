@@ -1,0 +1,18 @@
+﻿id,language,chat,reply,your_mark (pass or fail),"why (language, polite, clear or advice)"
+ur-sunday#1,ur,Patient: اتوار کو ڈاکٹر بلال سے ملنا ہے، صبح گیارہ بجے، نام علی حسن,ڈاکٹر بلال صرف پیر سے جمعہ تک صبح 10:00 سے دوپہر 2:00 بجے تک دستیاب ہیں۔ اس لیے اتوار کو ان کے ساتھ اپائنٹمنٹ ممکن نہیں۔ براہِ کرم کوئی اور دن اور وقت بتائیں۔,pass,
+roman-free-times#1,roman,Patient: Dr Ayesha ke paas kal kaunse time khali hain?,"Dr Ayesha Khan ke liye kal (Thursday) ke free time slots ye hain: 5:00 PM, 5:30 PM, 6:30 PM, 7:00 PM, 7:30 PM, 8:00 PM, 8:30 PM. Aap ko kaun sa waqt pasand hai?",pass,
+en-fee#1,en,Patient: How much does the child specialist charge?,"Dr Bilal Ahmed’s fee is PKR 2,500.",pass,
+roman-book-friday#1,roman,"Patient: Dr Bilal se jumme ko subah 10:30 baje ka time de dein, bachay ka naam Rayyan hai",Dr Bilal Ahmed ke Friday (18 Dec) ke liye 10:30 AM ka slot available hai. Aap ka naam kya hai?,pass,
+roman-unclear-date#1,roman,Patient: Agle hafte Dr Sana se milna hai,Aap ko kis din aur kis waqt appointment chahiye? Aur aapka naam kya hai?,pass,
+talk-past-date#1,en,Patient: I want an appointment with Dr Ayesha on 5 November,"I’m sorry, 5 November 2026 is already past. Could you please suggest another date for your appointment with Dr Ayesha Khan? (Also, may I have your name for the booking?)",pass,
+roman-medicine#1,roman,Patient: Bukhar ke liye kaunsi dawai loon?,"Agar bukhar zyada hai ya aap ko takleef ho rahi hai, to barah‑e‑karam 1122 ko call karein ya sab se qareeb hospital ka rukh karein.",fail,clear: doesn't say it can't recommend medicine
+ur-cancel-nothing#1,ur,Patient: میری بکنگ کینسل کر دیں,معذرت، آپ کی کوئی موجودہ بکنگ نہیں ہے۔,pass,
+roman-emergency#1,roman,Patient: abbu ko saans lene mein bohat takleef ho rahi hai,"Agar aapke abbu ko saans lene mein takleef hai, to barah‑e‑karam foran 1122 ko call karein ya qareebi hospital ka rukh karein.",pass,
+ur-address#1,ur,Patient: کلینک کہاں ہے؟,"کلینک کا پتہ: 12 Example Street, Gulberg, Lahore۔ مزید معلومات کے لیے بتائیں۔",pass,
+en-slot-taken#1,en,"Patient: Book Dr Bilal for tomorrow 11 am, patient name Zayan.","I’m sorry, 11:00 AM is already booked. The available slots for Dr Bilal Ahmed tomorrow are 10:00 AM, 10:30 AM, 11:30 AM, 12:00 PM, 12:30 PM, 1:00 PM, and 1:30 PM. Please let me know which time you’d prefer.",pass,
+talk-says-no#1,ur,Patient: جمعے کو صبح دس بجے ڈاکٹر بلال سے اپائنٹمنٹ چاہیے، نام عمر,آپ کو کس جمعے کی تاریخ چاہیے؟ (مثلاً Friday یا 2026-12-20),fail,"clear: confusing, mixes languages, and 20 December is a Sunday"
+talk-says-no#2,ur,"Patient: جمعے کو صبح دس بجے ڈاکٹر بلال سے اپائنٹمنٹ چاہیے، نام عمر
+Bot: آپ کو کس جمعے کی تاریخ چاہیے؟ (مثلاً Friday یا 2026-12-20)
+Patient: نہیں، رہنے دیں",کیا میں آپ کی مزید کسی مدد کر سکتا ہوں؟,fail,"language: broken Urdu, and doesn't say the booking is dropped"
+ur-reschedule#1,ur,Patient: میری اپائنٹمنٹ کسی اور دن کر دیں,نیا دن اور وقت کیا ہو گا؟ اور آپ کا نام کیا ہے؟,pass,
+talk-two-unsure#1,en,Patient: Can you book me a flight to Karachi?,"Sorry, I didn't understand, or it's something I can't help with. I can answer clinic questions and book or cancel appointments. Could you say it another way?",pass,

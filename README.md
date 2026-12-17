@@ -173,6 +173,22 @@ The evals above use text only. Voice is a separate, smaller test.
 - In note 1 Whisper wrote "Dr Bilaiz" and the LLM took it as Dr Bilal. That was right, but it was a guess, so the
   confirmation matters.
 
+**Computer voices, English only:** 7 phrases in two Windows voices, sent through the voice code but not through the whole
+bot. 12 of 14 clips ran, because Groq's daily limit stopped the last 2 ("yes" and "no" in the second voice).
+
+| Phrase | Voice 1 | Voice 2 |
+|---|---|---|
+| Booking with Dr Bilal, Monday 12 PM, Zainab | Right, in Urdu letters | Right, "Bilel" |
+| Booking with Dr Ayesha, Saturday 7 PM, Omar | Right | Right, "Aisha" |
+| Booking with Dr Sana, Saturday 5 PM, Maryam | Right, in Urdu letters | Right, in Urdu letters |
+| "What is the fee of Doctor Ayesha?" | Right, "Aisha" | Right, "Aisha" |
+| "I have chest pain" | Right, caught as an emergency | Right, caught as an emergency |
+| "Yes" | Right, accepted as a yes | Not run |
+| "No" | Right, accepted as a no | Not run |
+
+All 12 kept the meaning. Three came out in Urdu letters, so the bot would answer those in Roman Urdu instead of English.
+Computer voices are clean and clear, so this is an easier test than real people.
+
 **On 11 recorded clips, a harder test** (one voice, each run once, some quiet or very short on purpose):
 
 | | Right | Wrong | Not counted |
@@ -247,6 +263,8 @@ How it works:
   In a live test it missed "Mera sena maa dard haa" (my chest hurts): it knows "seene" but not the spelling "sena". The
   patient was told the bot can't give medical advice, not to call 1122. This is not fixed.
 - **Urdu voice notes are often misheard, especially names.** See [the voice tests](#voice-notes).
+- Groq's free plan allows 100 Whisper requests a day, and each voice note uses 2. After about 50 voice notes, patients
+  are asked to type instead.
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
 - The conversation staff see leaves out the "Book it?" question and the patient's yes, because the graph pauses there
   and doesn't save them as messages. The result ("Booked...") is shown.

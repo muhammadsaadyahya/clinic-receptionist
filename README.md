@@ -156,10 +156,25 @@ The evals above use text only. Voice is a separate, smaller test.
 2. Whisper transcribes twice, as Urdu and as English, and the version it is more sure about goes to the agent. An
    emergency in either version counts.
 
-**In live use:** voice notes worked from WhatsApp to booking, including a spoken "haan" (yes). In one of them the name
-"Saad" was heard as "saath", so the bot asked for the name. These live tests were not counted or scored.
+**Live test on WhatsApp:** 6 scripted bookings, sent once each as voice notes, all counted. One voice, made-up patients.
 
-**On 11 recorded clips** (one voice, each run once, some quiet or very short on purpose):
+| # | Language | Asked for | Doctor, day and time | Name | Answer heard | Result |
+|---|---|---|---|---|---|---|
+| 1 | Urdu | Dr Bilal, Friday 11 AM, Ali | Right | Right | Haan | Booked |
+| 2 | Urdu | Dr Ayesha, Friday 6 PM, Fatima | Right | "Fatma" | Nahi | Not booked |
+| 3 | Urdu | Dr Sana, Saturday 4 PM, Usman | Right, after asking for the doctor again | "Osman" | Haan | Booked |
+| 4 | English | Dr Bilal, Monday 12 PM, Zainab | Right | Right | Yes | Booked |
+| 5 | English | Dr Ayesha, Saturday 7 PM, Omar | Right | "Umar" | No | Not booked |
+| 6 | English | Dr Sana, Saturday 5 PM, Maryam | Right | Right | Yes | Booked |
+
+- **Doctor, day and time:** 6 of 6 right in the end, 5 of 6 without an extra question.
+- **Names:** 3 of 6 spelled as asked. The other 3 are other spellings of the same name.
+- **Yes or no:** the 3 English answers match the script. The 3 Urdu answers are the opposite of the script, and what was
+  really said wasn't confirmed, so they are not scored.
+- In note 1 Whisper wrote "Dr Bilaiz" and the LLM took it as Dr Bilal. That was right, but it was a guess, so the
+  confirmation matters.
+
+**On 11 recorded clips, a harder test** (one voice, each run once, some quiet or very short on purpose):
 
 | | Right | Wrong | Not counted |
 |---|---|---|---|
@@ -230,6 +245,8 @@ How it works:
 - The bot sometimes asks for a name and time before saying the date has passed. The code never books a past date.
   Example: the 5 November reply above.
 - The emergency check is a word list, so it can miss wordings nobody thought of.
+  In a live test it missed "Mera sena maa dard haa" (my chest hurts): it knows "seene" but not the spelling "sena". The
+  patient was told the bot can't give medical advice, not to call 1122. This is not fixed.
 - **Urdu voice notes are often misheard, especially names.** Voice is [experimental](#voice-notes-experimental).
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
 - The conversation staff see leaves out the "Book it?" question and the patient's yes, because the graph pauses there

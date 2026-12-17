@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from app.text import is_emergency
-from app.vad import cut_silence, has_speech
+from app.vad import has_speech
 
 log = logging.getLogger(__name__)
 MAX_SECONDS = 60
@@ -14,7 +14,8 @@ MAX_BYTES = 1_000_000  # far more than 60 seconds of a WhatsApp voice note
 MIN_SCORE = -1.0    # Whisper's confidence: 0 is best. Correct results were -0.2 to -0.6, nonsense -1.2 and below
 CLOSE_SCORES = 0.1  # with a smaller gap we can't tell which language it was
 
-# Without a hint, Whisper heard "appointment" as "vitamin". No doctors' names here: it invented them from silence.
+# Without a hint, Whisper heard "appointment" as "vitamin". No doctors' names here: they turned a spoken "yes"
+# into two doctors' names.
 HINTS = {"ur": "مریض کلینک میں اپائنٹمنٹ بک یا کینسل کروانا چاہتا ہے۔",
          "en": "A patient is messaging a clinic to book or cancel an appointment."}
 
@@ -47,10 +48,10 @@ class Heard:
 
 
 class Transcriber:
-    def __init__(self, db, whisper, has_speech=has_speech, cut_silence=cut_silence):
+    def __init__(self, db, whisper, has_speech=has_speech):
         """whisper: a function (audio, language) -> (text, score)."""
         self.db, self.whisper = db, whisper
-        self.has_speech, self.cut_silence = has_speech, cut_silence
+        self.has_speech = has_speech
         self.vad_failures = 0  # in a row
 
     def listen(self, audio: bytes) -> Heard:
@@ -66,7 +67,6 @@ class Transcriber:
             return choose(json.loads(saved))
         if not self._someone_speaks(audio):
             raise VoiceProblem("no_speech")  # Whisper would invent words
-        audio = self._without_silence(audio)
         # Whisper guesses the language badly on short clips, so we try both and compare.
         with ThreadPoolExecutor(2) as pool:
             results = dict(zip(("ur", "en"), pool.map(lambda language: self._try(audio, language), ("ur", "en"))))
@@ -92,14 +92,6 @@ class Transcriber:
             return True
         self.vad_failures = 0
         return answer
-
-    def _without_silence(self, audio: bytes) -> bytes:
-        """Whisper can invent words in long silences."""
-        try:
-            return self.cut_silence(audio)
-        except Exception as error:
-            log.warning("Silence cut failed (%s), using the original audio", type(error).__name__)
-            return audio
 
 
 def choose(results: dict) -> Heard:

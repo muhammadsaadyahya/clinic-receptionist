@@ -1,7 +1,6 @@
-"""Compare ways of sending my test recordings to Whisper.
+"""Try my test recordings with Whisper: the hint without, and with, the doctors' names.
 
-  .venv\\Scripts\\python.exe -m scripts.compare_voice cut      original audio, or silence cut
-  .venv\\Scripts\\python.exe -m scripts.compare_voice names    hint without, or with, the doctors' names
+  .venv\\Scripts\\python.exe -m scripts.compare_voice
 
 Every transcript is saved in tests/recordings/transcripts.json (private, not in git) and reused, so nothing
 is paid for twice. It stops at Groq's daily limit: run it again later and it carries on.
@@ -14,7 +13,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 from groq import RateLimitError
 
-from app.vad import cut_silence
 from app.voice import HINTS, VoiceProblem, choose, groq_whisper
 
 FOLDER = Path(__file__).parent.parent / "tests" / "recordings"
@@ -22,9 +20,8 @@ SAVED = FOLDER / "transcripts.json"
 WITH_NAMES = {"ur": HINTS["ur"] + " ڈاکٹر عائشہ خان، ڈاکٹر بلال احمد، ڈاکٹر ثنا ملک۔",
               "en": HINTS["en"] + " Doctors: Dr Ayesha Khan, Dr Bilal Ahmed, Dr Sana Malik."}
 # Most useful clips first, because the daily limit may stop us.
-CLIPS = {"cut": ["speech-long-pause", "speech-haan", "speech-ji", "speech-normal", "english-yes",
-                 "speech-short-sentence", "english-normal", "speech-quiet", "english-quiet"],
-         "names": ["speech-other-doctor", "speech-no-doctor", "speech-normal"]}
+CLIPS = ["speech-long-pause", "speech-other-doctor", "speech-no-doctor", "speech-haan", "speech-ji", "speech-normal",
+         "english-yes", "speech-short-sentence", "english-normal", "speech-quiet", "english-quiet"]
 
 
 def key(audio: bytes, language: str, hint: str) -> str:
@@ -39,22 +36,20 @@ def transcribe(audio, language, hints, saved):
     return saved[name]
 
 
-def main(test: str):
+def main():
     load_dotenv()
     sys.stdout.reconfigure(encoding="utf-8")
     saved = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
-    for clip in CLIPS[test]:
+    for clip in CLIPS:
         file = FOLDER / f"{clip}.ogg"
         if not file.exists():
             print(f"\n{clip}: not recorded yet")
             continue
         audio = file.read_bytes()
-        versions = ({"original": (audio, HINTS), "cut": (cut_silence(audio), HINTS)} if test == "cut" else
-                    {"no names": (cut_silence(audio), HINTS), "names": (cut_silence(audio), WITH_NAMES)})
         print(f"\n{clip}")
-        for label, (sound, hints) in versions.items():
+        for label, hints in {"no names": HINTS, "names": WITH_NAMES}.items():
             try:
-                results = {language: transcribe(sound, language, hints, saved) for language in ("ur", "en")}
+                results = {language: transcribe(audio, language, hints, saved) for language in ("ur", "en")}
             except RateLimitError:
                 sys.exit("\nGroq's limit is reached. Run this again later, it will carry on from here.")
             try:
@@ -67,4 +62,4 @@ def main(test: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

@@ -148,21 +148,11 @@ def test_failed_transcription_is_not_saved(chat):
     assert say(chat, voice_note(), "Hi!", message_id="v2") == "Hi!"
 
 
-def test_whisper_gets_the_audio_without_silence(chat):
+def test_whisper_gets_the_original_audio(chat):
     whisper = FakeWhisper(urdu("salam"))
-    chat.bot.transcriber = Transcriber(chat.db, whisper, lambda audio: True, lambda audio: b"shorter")
+    use(chat, whisper)
     say(chat, voice_note(), "Hi!", message_id="v1")
-    assert whisper.audio == b"shorter"
-
-
-def test_original_audio_is_used_when_cutting_fails(chat, caplog):
-    def broken(audio):
-        raise RuntimeError("private detail")
-    whisper = FakeWhisper(urdu("salam"))
-    chat.bot.transcriber = Transcriber(chat.db, whisper, lambda audio: True, broken)
-    assert say(chat, voice_note(), "Hi!", message_id="v1") == "Hi!"
     assert whisper.audio == voice_note()
-    assert "Silence cut failed (RuntimeError)" in caplog.text and "private detail" not in caplog.text
 
 
 def test_no_speech_skips_whisper(chat):

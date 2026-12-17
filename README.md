@@ -197,7 +197,8 @@ How it works:
 - **Two locks:** FastAPI checks the shared secret and the staff session on every request. The session is in a cookie that
   browser code can't read, and ends after 12 hours. Five wrong passwords block logins for 15 minutes.
 - **Cancelling** frees the slot and saves a WhatsApp message for the patient. Outside WhatsApp's 24-hour window, or if
-  sending fails, staff are told to call instead. The sending itself is **not tested live yet**.
+  sending fails, staff are told to call instead. Tested live once, with one
+  real cancel: the patient's WhatsApp got the message and the result was saved as sent.
 - **The chat list hides message text, because patients may write about their health.** Staff open a chat to read it.
 - **Emergencies:** the patient gets the 1122 reply even if saving for staff fails. Only the word "emergency" is saved in
   the staff list, never the symptoms, and several messages from one patient stay one entry.

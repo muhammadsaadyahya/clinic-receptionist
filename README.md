@@ -1,5 +1,7 @@
 # Clinic receptionist
 
+[![CI](https://github.com/muhammadsaadyahya/clinic-receptionist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muhammadsaadyahya/clinic-receptionist/actions/workflows/ci.yml)
+
 An AI receptionist for a made-up clinic. Patients chat on WhatsApp in English, Roman Urdu or Urdu. It answers
 clinic questions and books, moves and cancels appointments. [Voice notes](#voice-notes) work too.
 
@@ -306,6 +308,9 @@ That starts a chat in the terminal, with no WhatsApp or n8n needed.
 .\.venv\Scripts\python.exe -m pytest              # tests, no LLM calls
 .\.venv\Scripts\python.exe -m evals.run plan      # how many LLM calls the evals need
 ```
+
+**CI:** GitHub Actions runs the unit tests, and the dashboard's lint, type check and build, on every push and pull request.
+It uses no API keys. The LLM evals don't run there, because they cost calls and can change between runs.
 
 **For WhatsApp** you also need Docker, a Meta developer app and an ngrok account. Fill in the rest of `.env`, then:
 

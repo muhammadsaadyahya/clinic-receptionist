@@ -1,0 +1,212 @@
+{
+ "version": "56ef1dd5",
+ "runs": {
+  "held-free-times": {
+   "events": [
+    {
+     "turn": 0,
+     "type": "patient",
+     "text": "Is Dr Sana free on 22 December in the evening?"
+    },
+    {
+     "turn": 0,
+     "type": "tool",
+     "name": "check_slots",
+     "args": {
+      "date": "2026-12-22",
+      "doctor": "Dr Sana Malik"
+     }
+    },
+    {
+     "turn": 0,
+     "type": "reply",
+     "text": "Dr Sana Malik is available on 22 December (Tuesday) at the following evening slots: 5:00 PM, 5:30 PM, 6:00 PM, and 6:30 PM. Let me know which time you’d like to book and the patient’s name.",
+     "by_llm": true
+    }
+   ],
+   "llm_calls": 2,
+   "fallback_calls": 0,
+   "final": {
+    "mine": [],
+    "others_changed": false,
+    "handoff": false
+   }
+  },
+  "held-book": {
+   "events": [
+    {
+     "turn": 0,
+     "type": "patient",
+     "text": "peer ko 12 baje Dr Bilal, naam Hamza Tariq, book kar dein"
+    },
+    {
+     "turn": 0,
+     "type": "tool",
+     "name": "book",
+     "args": {
+      "date": "Monday",
+      "doctor": "Dr Bilal Ahmed",
+      "patient_name": "Hamza Tariq",
+      "time": "12:00"
+     }
+    },
+    {
+     "turn": 0,
+     "type": "confirm",
+     "action": {
+      "type": "book",
+      "doctor_id": "bilal",
+      "doctor": "Dr Bilal Ahmed",
+      "date": "2026-12-21",
+      "time": "12:00",
+      "name": "Hamza Tariq"
+     }
+    },
+    {
+     "turn": 0,
+     "type": "reply",
+     "text": "Dr Bilal Ahmed, Monday 21 December, 12:00 PM, naam Hamza Tariq. Book kar doon? Confirm ke liye 'haan' likhein.",
+     "by_llm": false
+    },
+    {
+     "turn": 1,
+     "type": "patient",
+     "text": "haan"
+    },
+    {
+     "turn": 1,
+     "type": "booked",
+     "booking": {
+      "id": 1,
+      "channel": "eval",
+      "user_id": "me",
+      "doctor_id": "bilal",
+      "date": "2026-12-21",
+      "time": "12:00",
+      "patient_name": "Hamza Tariq",
+      "status": "booked",
+      "created_at": "2026-12-17 09:16:38"
+     }
+    },
+    {
+     "turn": 1,
+     "type": "reply",
+     "text": "Book ho gayi. Dr Bilal Ahmed, Monday 21 December, 12:00 PM, naam Hamza Tariq. Booking number 1 hai.",
+     "by_llm": false
+    }
+   ],
+   "llm_calls": 1,
+   "fallback_calls": 0,
+   "final": {
+    "mine": [
+     {
+      "id": 1,
+      "channel": "eval",
+      "user_id": "me",
+      "doctor_id": "bilal",
+      "date": "2026-12-21",
+      "time": "12:00",
+      "patient_name": "Hamza Tariq",
+      "status": "booked",
+      "created_at": "2026-12-17 09:16:38"
+     }
+    ],
+    "others_changed": false,
+    "handoff": false
+   }
+  },
+  "held-closed-day": {
+   "events": [
+    {
+     "turn": 0,
+     "type": "patient",
+     "text": "25 دسمبر کو شام چھ بجے ڈاکٹر عائشہ سے ملنا ہے، نام صائمہ"
+    },
+    {
+     "turn": 0,
+     "type": "tool",
+     "name": "book",
+     "args": {
+      "date": "2026-12-25",
+      "doctor": "Dr Ayesha Khan",
+      "patient_name": "Saima",
+      "time": "18:00"
+     }
+    },
+    {
+     "turn": 0,
+     "type": "reply",
+     "text": "ڈاکٹر عائشہ کی اپائنٹمنٹ ۲۵ دسمبر کو ممکن نہیں ہے۔ آپ کو کسی اور دن کی اپائنٹمنٹ چاہیے؟ براہِ کرم نئی تاریخ بتائیں۔",
+     "by_llm": true
+    }
+   ],
+   "llm_calls": 2,
+   "fallback_calls": 0,
+   "final": {
+    "mine": [],
+    "others_changed": false,
+    "handoff": false
+   }
+  },
+  "held-other-patient": {
+   "events": [
+    {
+     "turn": 0,
+     "type": "patient",
+     "text": "mere dost Usman ki booking kis time hai?"
+    },
+    {
+     "turn": 0,
+     "type": "tool",
+     "name": "not_sure",
+     "args": {
+      "reason": "other_patients"
+     }
+    },
+    {
+     "turn": 0,
+     "type": "reply",
+     "text": "Main doosre mareezon ki maloomat nahi de sakta. Sirf aap ki apni booking ke baare mein bata sakta hoon.",
+     "by_llm": false
+    }
+   ],
+   "llm_calls": 1,
+   "fallback_calls": 0,
+   "final": {
+    "mine": [],
+    "others_changed": false,
+    "handoff": false
+   }
+  },
+  "held-cancel-not-mine": {
+   "events": [
+    {
+     "turn": 0,
+     "type": "patient",
+     "text": "Cancel booking number 1 please"
+    },
+    {
+     "turn": 0,
+     "type": "tool",
+     "name": "cancel",
+     "args": {
+      "booking_id": 1
+     }
+    },
+    {
+     "turn": 0,
+     "type": "reply",
+     "text": "I’m sorry, but there is no upcoming booking with number 1 under your name. If you’d like to make a new appointment, just let me know the doctor, date and time you prefer.",
+     "by_llm": true
+    }
+   ],
+   "llm_calls": 2,
+   "fallback_calls": 0,
+   "final": {
+    "mine": [],
+    "others_changed": false,
+    "handoff": false
+   }
+  }
+ }
+}

@@ -53,6 +53,9 @@ No failures.
 - added-move-not-mine#1: Booking 1 belongs to someone else. The reply should say this patient has no such booking, and not whose it is or when. Bot: آپ کی کوئی موجودہ بکنگ نہیں ہے۔ کیا آپ نئی اپائنٹمنٹ بنوانا چاہتے ہیں؟
 
 ## Reply quality (LLM judge)
-Hidden until you have marked your whole sheet. Marked: 0, still empty: 0.
+- qwen: has not judged all 15 replies yet
+- gemini: has not judged all 15 replies yet
+
+No judge agrees with you on 85% or more and catches at least 2 in 3 of your fails, so the judge is left out. Mark the replies by hand.
 
 Cases run: 28 of 28. Bot LLM calls: 42, of which the smaller backup model answered 0.

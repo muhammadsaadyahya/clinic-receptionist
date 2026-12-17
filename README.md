@@ -233,7 +233,15 @@ the full number in the dashboard, behind a login.
 
 ### Staff dashboard
 
-A Next.js website in [web/](web/) for clinic staff, behind a login:
+A Next.js website in [web/](web/) for clinic staff, behind a login. The patients and numbers in these screenshots are
+made up.
+
+![Day view: each doctor's appointments by time](docs/screenshots/day.png)
+
+| Month | Needs help | One chat |
+|---|---|---|
+| ![Month view of all appointments](docs/screenshots/month.png) | ![Chats waiting for staff, emergencies on top](docs/screenshots/needs-help.png) | ![A booking chat in Roman Urdu](docs/screenshots/chat.png) |
+
 
 - **Calendar:** a day view by doctor and time, and a month view, for all doctors or one.
 - **Bookings:** the same bookings as lists. Cancelled ones are grouped by who must be called and who was told.

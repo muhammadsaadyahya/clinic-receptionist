@@ -25,6 +25,15 @@ CREATE TABLE IF NOT EXISTS help_requests (
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_request_per_chat
     ON help_requests (channel, user_id) WHERE status = 'open';
 
+-- One row per chat, so staff can list them. Never any message text: patients may write about their health.
+CREATE TABLE IF NOT EXISTS chats (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel TEXT NOT NULL, user_id TEXT NOT NULL,
+    last_message_at TEXT NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0,  -- replies in a row where the bot could not help
+    UNIQUE (channel, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS handled_messages (
     channel TEXT NOT NULL, message_id TEXT NOT NULL,
     PRIMARY KEY (channel, message_id)
@@ -69,6 +78,26 @@ CREATE TABLE IF NOT EXISTS staff_sessions (
 """
 
 
+NOW = "strftime('%Y-%m-%d %H:%M:%f', 'now')"  # with milliseconds, so the order is exact
+
+# Every WhatsApp chat with the booking that decides its status: the next one, or else the latest one.
+CHATS = """
+WITH chosen AS (
+    SELECT c.*, (
+        SELECT b.id FROM bookings b WHERE b.channel = c.channel AND b.user_id = c.user_id
+        ORDER BY b.status = 'booked' AND b.date || ' ' || b.time > :now DESC,
+                 CASE WHEN b.status = 'booked' AND b.date || ' ' || b.time > :now THEN b.date || b.time END, b.id DESC
+        LIMIT 1) AS booking_id
+    FROM chats c WHERE c.channel = 'whatsapp'
+), listed AS (
+    SELECT c.id, c.channel, c.user_id, c.last_message_at, c.booking_id, b.patient_name, b.doctor_id, b.date, b.time,
+           CASE WHEN b.id IS NULL THEN 'none' WHEN b.status = 'cancelled' THEN 'cancelled'
+                WHEN b.date || ' ' || b.time > :now THEN 'booked' ELSE 'past' END AS status
+    FROM chosen c LEFT JOIN bookings b ON b.id = c.booking_id
+)
+"""
+
+
 class SlotTaken(Exception):
     pass
 
@@ -80,9 +109,9 @@ class Database:
             con.executescript(SCHEMA)
 
     @contextmanager
-    def _connect(self):
-        """A new connection each time, so it is safe to use from many threads."""
-        con = sqlite3.connect(self.path, timeout=10)
+    def _connect(self, wait=10):
+        """A new connection each time, so it is safe to use from many threads. wait: seconds, if the database is busy."""
+        con = sqlite3.connect(self.path, timeout=wait)
         con.row_factory = sqlite3.Row
         try:
             with con:  # commits, or rolls back on an error
@@ -179,9 +208,32 @@ class Database:
         with self._connect() as con:
             con.execute("UPDATE notices SET status = ? WHERE id = ? AND status = 'taken'", (status, notice_id))
 
-    def open_requests(self) -> list[dict]:
+    def open_requests(self, now="") -> list[dict]:
+        """WhatsApp chats waiting for a person. Emergencies first, the newest on top. Then whoever waited longest."""
         with self._connect() as con:
-            return [dict(r) for r in con.execute("SELECT * FROM help_requests WHERE status = 'open' ORDER BY id")]
+            return [dict(r) for r in con.execute(
+                CHATS + "SELECT h.*, l.patient_name FROM help_requests h"
+                " LEFT JOIN listed l ON l.channel = h.channel AND l.user_id = h.user_id"
+                " WHERE h.status = 'open' AND h.channel = 'whatsapp' ORDER BY h.reason != 'emergency',"
+                " CASE WHEN h.reason = 'emergency' THEN h.created_at END DESC, h.id", {"now": now})]
+
+    def count_chats(self, now) -> dict:
+        with self._connect() as con:
+            counts = {r["status"]: r["n"] for r in con.execute(
+                CHATS + "SELECT status, COUNT(*) AS n FROM listed GROUP BY status", {"now": now})}
+            return {"all": sum(counts.values()), "booked": counts.get("booked", 0), "cancelled": counts.get("cancelled", 0)}
+
+    def list_chats(self, now, status, limit, skip) -> list[dict]:
+        with self._connect() as con:
+            return [dict(r) for r in con.execute(
+                CHATS + "SELECT * FROM listed WHERE :status = 'all' OR status = :status"
+                " ORDER BY last_message_at DESC, id DESC LIMIT :limit OFFSET :skip",
+                {"now": now, "status": status, "limit": limit, "skip": skip})]
+
+    def chat(self, now, chat_id) -> dict | None:
+        with self._connect() as con:
+            row = con.execute(CHATS + "SELECT * FROM listed WHERE id = :id", {"now": now, "id": chat_id}).fetchone()
+            return dict(row) if row else None
 
     def close_request(self, request_id) -> bool:
         with self._connect() as con:
@@ -213,10 +265,35 @@ class Database:
             con.execute("INSERT OR IGNORE INTO help_requests (channel, user_id, reason) VALUES (?, ?, ?)",
                         (channel, user_id, reason))
 
+    def flag_emergency(self, channel, user_id) -> None:
+        """One entry per chat: another emergency message only moves it to the top. The symptoms are never saved here."""
+        with self._connect(wait=2) as con:  # the patient is waiting for the 1122 reply
+            con.execute("INSERT INTO help_requests (channel, user_id, reason, created_at)"
+                        f" VALUES (?, ?, 'emergency', {NOW}) ON CONFLICT (channel, user_id) WHERE status = 'open'"
+                        " DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at", (channel, user_id))
+
+    def note_chat(self, channel, user_id, failed) -> int:
+        """Save the time of this message. Returns how many replies in a row have failed."""
+        with self._connect(wait=2) as con:
+            con.execute(f"INSERT INTO chats (channel, user_id, last_message_at, failures) VALUES (?, ?, {NOW}, ?)"
+                        " ON CONFLICT (channel, user_id) DO UPDATE SET last_message_at = excluded.last_message_at,"
+                        " failures = CASE WHEN excluded.failures THEN failures + 1 ELSE 0 END", (channel, user_id, int(failed)))
+            return con.execute("SELECT failures FROM chats WHERE channel = ? AND user_id = ?", (channel, user_id)).fetchone()[0]
+
+    def add_old_chats(self, chats) -> None:
+        """Chats from before the chats table existed: (channel, user_id, last_message_at)."""
+        with self._connect() as con:
+            con.executemany("INSERT OR IGNORE INTO chats (channel, user_id, last_message_at) VALUES (?, ?, ?)", chats)
+
+    def has_chats(self) -> bool:
+        with self._connect() as con:
+            return con.execute("SELECT 1 FROM chats LIMIT 1").fetchone() is not None
+
     def open_request(self, channel, user_id) -> dict | None:
+        """Has this patient been told that staff will contact them? The bot reads this, so emergencies don't count."""
         with self._connect() as con:
             row = con.execute("SELECT * FROM help_requests WHERE channel = ? AND user_id = ?"
-                              " AND status = 'open'", (channel, user_id)).fetchone()
+                              " AND status = 'open' AND reason != 'emergency'", (channel, user_id)).fetchone()
             return dict(row) if row else None
 
     def saved_transcript(self, fingerprint) -> str | None:

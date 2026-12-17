@@ -1,5 +1,5 @@
 "use client";
-// While a message is on its way, ask the server for the page again every 15 seconds, so staff see who was told.
+// Asks the server for the page again every 15 seconds, so a new emergency or booking shows up without a reload.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

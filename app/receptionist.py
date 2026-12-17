@@ -10,7 +10,7 @@ from langgraph.types import Command
 
 from app.graph import PHONE, Patient, build_graph
 from app.rules import now_karachi
-from app.text import detect_language, is_emergency, is_no, is_unclear, say
+from app.text import MESSAGES, detect_language, is_emergency, is_no, is_unclear, say
 from app.voice import VoiceProblem
 
 log = logging.getLogger(__name__)
@@ -20,6 +20,11 @@ TIME_LIMIT_SECONDS = 30
 # The reserved replies are only for emergencies and the "limit reached" notice.
 DAILY_REPLIES = {"whatsapp": 25}
 RESERVED_REPLIES = 7
+
+# After this many failed replies in a row, staff are asked to help. These fixed replies mean the bot failed.
+MAX_FAILURES = 2
+FAILED = {say(key, language, phone=PHONE): language for key in (
+    "failure", "voice_failed", "unsure", "medical_advice", "other_patients") for language in MESSAGES[key]}
 
 
 class Receptionist:
@@ -31,11 +36,36 @@ class Receptionist:
     def handle(self, channel: str, user_id: str, message_id: str, text: str | None,
                audio: bytes | None = None) -> str | None:
         """Return the reply, or None if nothing should be sent."""
-        thread_id = f"{channel}:{user_id}"
-        text, heard = (text or "").strip(), None
+        text = (text or "").strip()
         try:
             if not self.db.first_time_seen(channel, message_id):
                 return None
+            reply = self._answer(channel, user_id, text, audio)
+        except Exception as error:  # the database is broken, but the 1122 reply needs no database
+            log.error("Message failed: %s", type(error).__name__)
+            reply = say("emergency" if is_emergency(text) else "failure", detect_language(text), phone=PHONE)
+        return self._tell_staff(channel, user_id, text, reply)
+
+    def _tell_staff(self, channel: str, user_id: str, text: str, reply: str | None) -> str | None:
+        """Runs after the reply is ready, so no problem here can stop it. Never logs or saves what was written."""
+        try:
+            if is_emergency(text) or "1122" in (reply or ""):  # the second part also covers voice notes
+                self.db.flag_emergency(channel, user_id)
+        except Exception as error:
+            log.error("Emergency not saved for staff: %s", type(error).__name__)
+        try:
+            if self.db.note_chat(channel, user_id, failed=reply in FAILED) >= MAX_FAILURES:
+                self.db.flag_for_staff(channel, user_id, "failed_twice")
+                self.db.note_chat(channel, user_id, failed=False)
+                return say("handoff", FAILED[reply], phone=PHONE)
+        except Exception as error:
+            log.error("Chat list not updated: %s", type(error).__name__)
+        return reply
+
+    def _answer(self, channel: str, user_id: str, text: str, audio: bytes | None) -> str | None:
+        thread_id = f"{channel}:{user_id}"
+        heard = None
+        try:
             if not self._may_reply(channel, urgent=is_emergency(text)):
                 return self._limit_notice(channel, user_id, text)
             if audio is not None:

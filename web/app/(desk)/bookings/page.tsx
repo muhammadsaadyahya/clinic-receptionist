@@ -5,7 +5,6 @@ import { PageHeader, Switch } from "@/components/page-header";
 import { getMonth, type Booking, type Month, type Notice } from "@/lib/api";
 import { addMonths, clock, count, link, longDay, longMonth } from "@/lib/format";
 import { Appointment } from "../appointment";
-import { KeepFresh } from "../keep-fresh";
 
 // The most urgent group comes first.
 const GROUPS: { title: string; has: Notice[]; look?: string }[] = [
@@ -49,7 +48,6 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
 
       {show ? (
         <>
-          {cancelled.some((b) => b.notice === "waiting" || b.notice === "taken") && <KeepFresh />}
           {cancelled.length === 0 && <Nothing text="No cancelled bookings" />}
           {GROUPS.map((g) => ({ ...g, rows: cancelled.filter((b) => g.has.includes(b.notice)) })).filter((g) => g.rows.length > 0)
             .map((g) => <List key={g.title} title={`${g.title} (${g.rows.length})`} look={g.look} rows={g.rows} doctors={doctors} withDay />)}

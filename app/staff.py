@@ -8,7 +8,7 @@ import secrets
 import time
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from langchain_core.messages import AIMessage, HumanMessage
@@ -19,6 +19,7 @@ from app.text import format_when, say
 
 log = logging.getLogger(__name__)
 SESSION_HOURS = 12
+CHATS_PER_PAGE = 20
 MAX_WRONG, WRONG_WINDOW = 5, 15 * 60  # wrong passwords allowed in 15 minutes
 # WhatsApp allows free messages only within 24 hours of the patient's last one. A little less, to be safe.
 MESSAGE_WINDOW = timedelta(hours=23, minutes=45)
@@ -41,6 +42,14 @@ def can_message(bot, channel: str, user_id: str) -> bool:
     """Was the patient's last message recent enough? The chat memory knows when it was last saved."""
     saved = bot.chat_state(f"{channel}:{user_id}").created_at
     return channel == "whatsapp" and bool(saved) and datetime.now(timezone.utc) - datetime.fromisoformat(saved) < MESSAGE_WINDOW
+
+
+def copy_old_chats(bot, thread_ids: list[str]) -> None:
+    """Once: list the chats the bot already remembers from before the chats table existed."""
+    if not bot.db.has_chats():
+        old = [(*t.split(":", 1), datetime.fromisoformat(bot.chat_state(t).created_at).strftime("%Y-%m-%d %H:%M:%S.000"))
+               for t in thread_ids]
+        bot.db.add_old_chats(old)
 
 
 def conversation(bot, channel: str, user_id: str) -> list[dict]:
@@ -68,8 +77,11 @@ def staff_routes(bot, password: str, only_our_servers) -> APIRouter:
             raise HTTPException(401, "Please log in")
         return x_staff_session
 
+    def clock() -> str:
+        return bot.now().strftime("%Y-%m-%d %H:%M")
+
     def rows(day_or_month: str) -> list[dict]:
-        now = bot.now().strftime("%Y-%m-%d %H:%M")
+        now = clock()
         return [{"id": b["id"], "doctor_id": b["doctor_id"], "date": b["date"], "time": b["time"],
                  "patient_name": b["patient_name"], "phone": phone(b["channel"], b["user_id"]), "status": b["status"],
                  "can_cancel": b["status"] == "booked" and f"{b['date']} {b['time']}" > now,
@@ -129,7 +141,7 @@ def staff_routes(bot, password: str, only_our_servers) -> APIRouter:
         b = db.booking(number)
         if not b or b["status"] != "booked":
             raise HTTPException(409, "This booking is no longer active")
-        if f"{b['date']} {b['time']}" <= bot.now().strftime("%Y-%m-%d %H:%M"):
+        if f"{b['date']} {b['time']}" <= clock():
             raise HTTPException(409, "This appointment has already started")
         notice = cancel_and_tell(b)
         if not notice:
@@ -155,15 +167,35 @@ def staff_routes(bot, password: str, only_our_servers) -> APIRouter:
 
     @api.get("/help", dependencies=[Depends(logged_in)])
     def help_requests() -> list[dict]:
-        return [{"id": r["id"], "reason": r["reason"], "since": r["created_at"] + "Z",
+        return [{"id": r["id"], "reason": r["reason"], "name": r["patient_name"], "since": r["created_at"] + "Z",
                  "phone": phone(r["channel"], r["user_id"]), "messages": conversation(bot, r["channel"], r["user_id"])}
-                for r in db.open_requests()]
+                for r in db.open_requests(clock())]
 
     @api.post("/help/{number}/done", dependencies=[Depends(logged_in)])
     def help_done(number: int) -> dict:
         if not db.close_request(number):
             raise HTTPException(409, "Already done")
         return {"ok": True}
+
+    @api.get("/chats", dependencies=[Depends(logged_in)])
+    def chats(show: Literal["all", "booked", "cancelled"] = "all", page: Annotated[int, Query(ge=1, le=1000)] = 1) -> dict:
+        """The list has no message text, because patients may write about their health."""
+        now = clock()
+        found = db.list_chats(now, show, CHATS_PER_PAGE + 1, (page - 1) * CHATS_PER_PAGE)  # one extra: is there more?
+        return {"counts": db.count_chats(now), "more": len(found) > CHATS_PER_PAGE,
+                "chats": [{"id": c["id"], "name": c["patient_name"], "status": c["status"], "last": c["last_message_at"] + "Z"}
+                          for c in found[:CHATS_PER_PAGE]]}
+
+    @api.get("/chats/{number}", dependencies=[Depends(logged_in)])
+    def one_chat(number: int) -> dict:
+        c = db.chat(clock(), number)
+        if not c:
+            raise HTTPException(404, "No such chat")
+        booking = c["booking_id"] and {"id": c["booking_id"], "date": c["date"], "time": c["time"],
+                                       "doctor_id": c["doctor_id"], "doctor": DOCTORS[c["doctor_id"]]["name"]}
+        return {"id": c["id"], "name": c["patient_name"], "status": c["status"], "last": c["last_message_at"] + "Z",
+                "phone": phone(c["channel"], c["user_id"]), "booking": booking,
+                "messages": conversation(bot, c["channel"], c["user_id"])}
 
     return api
 

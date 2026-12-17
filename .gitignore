@@ -10,3 +10,6 @@ web/AGENTS.md
 
 # Private voice recordings
 tests/recordings/
+
+# made-up database for screenshots
+data/demo/

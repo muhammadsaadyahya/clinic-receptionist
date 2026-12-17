@@ -84,7 +84,7 @@ def test_symptoms_are_not_logged_even_when_things_fail(chat, web, caplog, monkey
     def crash(*args):
         raise ValueError(SYMPTOM)
     monkeypatch.setattr(Receptionist, "_run", crash)
-    assert "masla" in post(web, text=SYMPTOM, message_id="b").json()["reply"]
+    assert "staff" in post(web, text=SYMPTOM, message_id="b").json()["reply"]  # the second failure in a row
     assert "ValueError" in caplog.text and "zzbukhar" not in caplog.text
 
 

@@ -109,6 +109,18 @@ answered: "Sure! Could you please tell me your name and the preferred time (e.g.
 November?" No check covers this, so it was found by reading the replies. It happened in 2 of the 4 full runs, and a
 prompt change after run 2 did not fix it. It is left as a [known limit](#known-limits).
 
+### Changed after the final run
+
+The dashboard came after the final eval run, and it changed code around the agent:
+
+- Emergencies now also go to staff. Before, the patient got the 1122 reply but staff saw nothing.
+- System errors now count as failed replies. After two failures in a row, the patient is told that staff will help.
+- A doctor marked absent today can't be booked. `check_slots`, `book` and `move` then say the doctor is not at the clinic.
+
+The prompt, the list of tools and the graph are the same as in the final run. **The evals were not run again.** What was
+tested again: all unit tests, which use a scripted LLM, and the 16 emergency sentences above. So how the real LLM words its
+reply about an absent doctor has not been measured.
+
 ### Kept-aside cases
 
 Five cases were never used for fixing. They were run once, at the end, with the code frozen.
@@ -174,7 +186,9 @@ A Next.js website in [web/](web/) for clinic staff, behind a login:
 
 - **Calendar:** a day view by doctor and time, and a month view, for all doctors or one.
 - **Bookings:** the same bookings as lists. Cancelled ones are grouped by who must be called and who was told.
-- **Needs help:** the chats that need a person, with the conversation.
+- **Needs help:** a to-do list of chats waiting for a person: an emergency, a patient who asked for one, or two failed
+  replies in a row. Emergencies are on top and marked in words. "Mark as done" removes a chat until it happens again.
+- **Chats:** all WhatsApp chats, to look something up. Read only.
 
 How it works:
 
@@ -184,6 +198,9 @@ How it works:
   browser code can't read, and ends after 12 hours. Five wrong passwords block logins for 15 minutes.
 - **Cancelling** frees the slot and saves a WhatsApp message for the patient. Outside WhatsApp's 24-hour window, or if
   sending fails, staff are told to call instead. The sending itself is **not tested live yet**.
+- **The chat list hides message text, because patients may write about their health.** Staff open a chat to read it.
+- **Emergencies:** the patient gets the 1122 reply even if saving for staff fails. Only the word "emergency" is saved in
+  the staff list, never the symptoms, and several messages from one patient stay one entry.
 - **Doctor absent today** stops new bookings first, then cancels the rest of that doctor's day and shows who was told and
   who must be called. A database rule refuses the booking even if a patient says yes at that same moment.
 
@@ -195,6 +212,8 @@ How it works:
 - Whisper can mishear short names. The patient sees the name before confirming and can say no.
 - The silence cut for voice notes is not fully tested.
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
+- The conversation staff see leaves out the "Book it?" question and the patient's yes, because the graph pauses there
+  and doesn't save them as messages. The result ("Booked...") is shown.
 - Marking a doctor absent can't be undone in the dashboard, and works only for today.
 - It runs on one computer with WhatsApp's test number, which can message only approved phones.
 
@@ -233,6 +252,9 @@ npm start
 ```
 
 Then open http://127.0.0.1:3000.
+
+For screenshots, `python -m scripts.demo` runs the API with 8 made-up patients in its own database. The file says how to
+point the dashboard at it.
 
 For n8n, import the workflows from [n8n/](n8n/) at http://localhost:5678 and choose your own credentials in each node.
 

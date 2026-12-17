@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.rules import DOCTORS
-from app.staff import notice_routes, phone, staff_routes
+from app.staff import copy_old_chats, notice_routes, phone, staff_routes
 from app.voice import MAX_BYTES
 
 
@@ -102,4 +102,6 @@ def start() -> FastAPI:
     memory = SqliteSaver(sqlite3.connect("data/conversations.db", check_same_thread=False))
     db = Database("data/clinic.db")
     bot = Receptionist(make_llm(), db, memory, transcriber=Transcriber(db, groq_whisper()))
+    memory.setup()
+    copy_old_chats(bot, [r[0] for r in memory.conn.execute("SELECT DISTINCT thread_id FROM checkpoints")])
     return create_app(bot, os.getenv("API_SECRET", ""), os.getenv("STAFF_PASSWORD", ""))

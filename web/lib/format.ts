@@ -36,3 +36,7 @@ export function link(path: "/" | "/month" | "/bookings", parts: { day?: string; 
   const query = new URLSearchParams(Object.entries(parts).filter(([, value]) => value)).toString();
   return query ? `${path}?${query}` : path;
 }
+
+// A moment from the database, in clinic time.
+const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi" });
+export const when = (time: string) => moment.format(new Date(time.replace(" ", "T")));

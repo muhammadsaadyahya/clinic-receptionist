@@ -1,10 +1,16 @@
+// A to-do list: only chats that wait for a person. FastAPI puts emergencies first.
+import { Conversation } from "@/components/conversation";
 import { Icon } from "@/components/icons";
 import { getHelpRequests } from "@/lib/api";
+import { when } from "@/lib/format";
 import { DoneButton } from "./done-button";
 
-const REASONS = { patient_asked: "Asked for a person", unsure_twice: "The bot didn't understand, twice in a row" };
-const SHOWN = 12;
-const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Karachi" });
+const REASONS = {
+  emergency: "May be an emergency. The bot told them to call 1122.",
+  patient_asked: "Asked for a person",
+  unsure_twice: "The bot didn't understand, twice in a row",
+  failed_twice: "The bot couldn't help, twice in a row",
+};
 
 export default async function HelpPage() {
   const requests = await getHelpRequests();
@@ -16,34 +22,34 @@ export default async function HelpPage() {
         <div className="card mt-6 grid justify-items-center px-6 py-20 text-center">
           <span className="grid size-12 place-items-center rounded-xl border border-line text-emerald-700"><Icon name="check" className="size-5" /></span>
           <h2 className="mt-4 font-semibold">No one is waiting</h2>
-          <p className="mt-1 max-w-sm text-sm text-muted">Chats the bot can&apos;t handle will appear here.</p>
+          <p className="mt-1 max-w-sm text-sm text-muted">Emergencies and chats the bot can&apos;t handle will appear here.</p>
         </div>
       )}
-      <ul className="mt-6 grid max-w-4xl gap-6">
-        {requests.map((r) => (
-          <li key={r.id} className="card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-              <div>
-                <h2 className="font-semibold tabular-nums">
-                  {r.phone ? <a href={`tel:${r.phone}`} className="text-action-deep hover:underline">{r.phone}</a> : "No phone number"}
-                </h2>
-                <p className="text-sm text-muted">{REASONS[r.reason]}, {when.format(new Date(r.since.replace(" ", "T")))}</p>
+      <ul className="mt-6 grid max-w-4xl gap-4">
+        {requests.map((r) => {
+          const urgent = r.reason === "emergency";
+          return (
+            <li key={r.id} className={`card overflow-clip ${urgent ? "border-danger/40" : ""}`}>
+              {urgent && (
+                <p className="flex items-center gap-2 bg-danger px-5 py-2 text-sm font-semibold text-white"><Icon name="alert" /> Emergency</p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0 text-sm">
+                  <h2 className="text-base font-semibold"><bdi>{r.name ?? "No name yet"}</bdi></h2>
+                  <p>{REASONS[r.reason]}</p>
+                  <p className="mt-1 text-muted tabular-nums">
+                    {r.phone ? <a href={`tel:${r.phone}`} className="font-medium text-action-deep hover:underline">{r.phone}</a> : "No phone number"}, {when(r.since)}
+                  </p>
+                </div>
+                <DoneButton id={r.id} />
               </div>
-              <DoneButton id={r.id} />
-            </div>
-            <div className="p-5">
-              {r.messages.length > SHOWN && <p className="mb-3 text-center text-xs text-muted">Last {SHOWN} messages</p>}
-              <ol className="grid gap-3">
-                {r.messages.slice(-SHOWN).map((m, i) => (
-                  <li key={i} className={`max-w-[85%] sm:max-w-[70%] ${m.from === "patient" ? "justify-self-start" : "justify-self-end"}`}>
-                    <span className={`mb-1 block text-xs text-muted ${m.from === "bot" ? "text-right" : ""}`}>{m.from === "patient" ? "Patient" : "Bot"}</span>
-                    <span dir="auto" className={`block rounded-xl px-3.5 py-2.5 text-sm whitespace-pre-line text-ink ${m.from === "patient" ? "rounded-tl-sm bg-[#eef1f5]" : "rounded-tr-sm bg-wash"} ${/[\u0600-\u06ff]/.test(m.text) ? "font-urdu leading-[2.2]" : "leading-relaxed"}`}>{m.text}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </li>
-        ))}
+              <details className="border-t border-line">
+                <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-ink hover:bg-soft">Read the conversation</summary>
+                <div className="border-t border-line p-5"><Conversation messages={r.messages} /></div>
+              </details>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

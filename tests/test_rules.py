@@ -65,7 +65,9 @@ def test_two_people_book_the_same_slot_at_the_same_moment(tmp_path):
     "abbu ko saans lene mein bohat takleef ho rahi hai", "saans lene me kaafi zyada mushkil hai",
     "saans lene mein dikkat ho rahi hai", "seene mein bohat zyada shadeed dard hai",
     "سانس لینے میں بہت تکلیف ہو رہی ہے", "امی کو سانس لینے میں بہت زیادہ دشواری ہے", "سینے میں بہت زیادہ شدید درد ہے",
-    "she has trouble with breathing", "very difficult to breathe", "he is struggling to breathe", "my chest is really hurting"])
+    "she has trouble with breathing", "very difficult to breathe", "he is struggling to breathe", "my chest is really hurting",
+    "he has a lot of trouble breathing", "ammi behosh ho gayi hain", "khoon bohat zyada beh raha hai",
+    "severe pain in my chest", "my chest hurts a lot"])
 def test_emergency_words(text):
     assert is_emergency(text)
 

@@ -253,8 +253,8 @@ npm start
 
 Then open http://127.0.0.1:3000.
 
-For screenshots, `python -m scripts.demo` runs the API with 8 made-up patients in its own database. The file says how to
-point the dashboard at it.
+For screenshots, `python -m scripts.demo` runs the API with about 40 made-up chats in its own database: 8 written for it,
+and the eval chats with the replies the bot really gave. The file says how to point the dashboard at it.
 
 For n8n, import the workflows from [n8n/](n8n/) at http://localhost:5678 and choose your own credentials in each node.
 

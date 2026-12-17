@@ -49,7 +49,7 @@ class Receptionist:
                 patient = Patient(channel, user_id, time.monotonic() + TIME_LIMIT_SECONDS)
                 return self._run(thread_id, patient, text, heard)
         except VoiceProblem as problem:
-            return say(problem.key, self._chat_state(thread_id).values.get("language", "roman"))
+            return say(problem.key, self.chat_state(thread_id).values.get("language", "roman"))
         except Exception as error:  # never leave the patient without a reply
             # Only the error type and place: the full error could contain the patient's words.
             place = traceback.extract_tb(error.__traceback__)[-1]
@@ -74,12 +74,12 @@ class Receptionist:
     def _today(self) -> str:
         return self.now().date().isoformat()
 
-    def _chat_state(self, thread_id: str):
+    def chat_state(self, thread_id: str):
         return self.graph.get_state({"configurable": {"thread_id": thread_id}})
 
     def _run(self, thread_id: str, patient: Patient, text: str, heard=None) -> str:
         config = {"configurable": {"thread_id": thread_id}}
-        state = self._chat_state(thread_id)
+        state = self.chat_state(thread_id)
         question = state.interrupts[0].value if state.interrupts else None  # waiting for a yes
         if heard:
             before = state.values.get("language")

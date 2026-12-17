@@ -57,8 +57,10 @@ TOOLS = [check_slots, book, cancel, move, clinic_faq, not_sure, talk_to_person]
 
 
 def free_slots(db, doctor, day, now) -> list[str]:
-    taken = db.taken_times(doctor["id"], day.isoformat())
-    return [t for t in open_slots(doctor, day, now) if t not in taken]
+    slots, taken = open_slots(doctor, day, now), db.taken_times(doctor["id"], day.isoformat())
+    if doctor["id"] in db.absent_doctors(day.isoformat()):
+        raise RuleError(f"{doctor['name']} is not at the clinic on {day}. Offer another day or another doctor.")
+    return [t for t in slots if t not in taken]
 
 
 def run_read_only(name: str, args: dict, db, now) -> str:

@@ -152,6 +152,8 @@ flowchart LR
     n8n <--> FastAPI[FastAPI + LangGraph]
     FastAPI <--> SQLite[(SQLite)]
     n8n --> Sheet[Google Sheet for staff]
+    Browser[Staff browser] <--> Next[Next.js dashboard]
+    Next <--> FastAPI
 ```
 
 - **n8n** receives WhatsApp messages, checks that they come from Meta, passes them to FastAPI and sends the reply back. If
@@ -163,10 +165,27 @@ flowchart LR
 ### Google Sheets copy
 
 n8n copies bookings to a Google Sheet every 5 minutes. The database stays the real record, so typing in the Sheet changes
-nothing. The Sheet gets booking details and the phone number only, never symptoms or chat text.
+nothing. The Sheet gets booking details and the last 4 digits of the phone number, never symptoms or chat text. Staff find
+the full number in the dashboard, behind a login.
 
-The Sheet holds phone numbers so staff can call. With a dashboard, they would move there and the Sheet would show only
-the last 4 digits.
+### Staff dashboard
+
+A Next.js website in [web/](web/) for clinic staff, behind a login:
+
+- **Calendar:** a day view by doctor and time, and a month view, for all doctors or one.
+- **Bookings:** the same bookings as lists. Cancelled ones are grouped by who must be called and who was told.
+- **Needs help:** the chats that need a person, with the conversation.
+
+How it works:
+
+- **Data loads on the server.** Pages are Server Components, so the FastAPI address and secret never reach the browser.
+- **Buttons are Server Actions.** They pass the request to FastAPI, which makes every decision.
+- **Two locks:** FastAPI checks the shared secret and the staff session on every request. The session is in a cookie that
+  browser code can't read, and ends after 12 hours. Five wrong passwords block logins for 15 minutes.
+- **Cancelling** frees the slot and saves a WhatsApp message for the patient. Outside WhatsApp's 24-hour window, or if
+  sending fails, staff are told to call instead. The sending itself is **not tested live yet**.
+- **Doctor absent today** stops new bookings first, then cancels the rest of that doctor's day and shows who was told and
+  who must be called. A database rule refuses the booking even if a patient says yes at that same moment.
 
 ## Known limits
 
@@ -176,6 +195,7 @@ the last 4 digits.
 - Whisper can mishear short names. The patient sees the name before confirming and can say no.
 - The silence cut for voice notes is not fully tested.
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
+- Marking a doctor absent can't be undone in the dashboard, and works only for today.
 - It runs on one computer with WhatsApp's test number, which can message only approved phones.
 
 ## Run it
@@ -203,9 +223,19 @@ That starts a chat in the terminal, with no WhatsApp or n8n needed.
 docker compose --profile tunnel up -d
 ```
 
-Import the two workflows from [n8n/](n8n/) at http://localhost:5678 and choose your own credentials in each node.
+**For the dashboard** you need Node.js 20.9 or newer, and `STAFF_PASSWORD` in `.env`. With FastAPI running:
+
+```powershell
+cd web
+npm install
+npm run build
+npm start
+```
+
+Then open http://127.0.0.1:3000.
+
+For n8n, import the workflows from [n8n/](n8n/) at http://localhost:5678 and choose your own credentials in each node.
 
 ## Future work
 
 - **Reminders:** they need the patient's consent, and a Meta-approved template outside the 24-hour window.
-- **Staff dashboard:** today's appointments and the chats that need a person.

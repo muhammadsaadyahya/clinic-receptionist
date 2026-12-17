@@ -1,0 +1,146 @@
+{
+  "name": "Tell patients about cancellations",
+  "nodes": [
+    {
+      "id": "b1a7c0de-0010-4a00-8000-000000000010",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b1a7c0de-0011-4a00-8000-000000000011",
+      "name": "Take waiting messages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/notices/take",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1a7c0de-0012-4a00-8000-000000000012",
+      "name": "Tell the patient",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=YOUR_ID",
+        "recipientPhoneNumber": "={{ $json.user_id }}",
+        "textBody": "={{ $json.text }}",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "b1a7c0de-0013-4a00-8000-000000000013",
+      "name": "Report sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:8000/notices/{{ $('Take waiting messages').item.json.id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"ok\": true}"
+      }
+    },
+    {
+      "id": "b1a7c0de-0014-4a00-8000-000000000014",
+      "name": "Report failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:8000/notices/{{ $('Take waiting messages').item.json.id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"ok\": false}"
+      }
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Take waiting messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take waiting messages": {
+      "main": [
+        [
+          {
+            "node": "Tell the patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the patient": {
+      "main": [
+        [
+          {
+            "node": "Report sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}

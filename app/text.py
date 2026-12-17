@@ -160,6 +160,10 @@ MESSAGES = {
         "en": "Cancelled. Booking #{id} with {doctor} on {when}.",
         "roman": "Cancel ho gayi. Booking #{id}, {doctor}, {when}.",
         "ur": "کینسل ہو گئی۔ بکنگ #{id}، {doctor}، {when}۔"},
+    "staff_cancelled": {
+        "en": "Sorry, the clinic had to cancel your appointment. Booking #{id}, {doctor}, {when}. Reply here to book another time.",
+        "roman": "Maazrat, clinic ko aap ki appointment cancel karni pari. Booking #{id}, {doctor}, {when}. Naya waqt lene ke liye yahin jawab dein.",
+        "ur": "معذرت، کلینک کو آپ کی اپائنٹمنٹ کینسل کرنی پڑی۔ بکنگ #{id}، {doctor}، {when}۔ نیا وقت لینے کے لیے یہیں جواب دیں۔"},
     "done_move": {
         "en": "Moved. Booking #{id} with {doctor} is now on {when}.",
         "roman": "Tabdeel ho gayi. Booking #{id}, {doctor}, naya waqt {when}.",

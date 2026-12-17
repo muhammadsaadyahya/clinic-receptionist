@@ -66,7 +66,7 @@ def test_copy_has_booking_details_and_number_only_and_shows_moves_and_cancellati
     chat.db.cancel("cli", "555", cancelled)
     assert get_bookings(web).json() == [
         {"booking_number": moved, "doctor": "Dr Ayesha Khan", "date": "2026-12-18", "time": "19:00",
-         "patient_name": "Ali", "phone": "+923001234567", "status": "booked"},
+         "patient_name": "Ali", "phone": "…4567", "status": "booked"},
         {"booking_number": cancelled, "doctor": "Dr Ayesha Khan", "date": "2026-12-17", "time": "18:00",
          "patient_name": "'=1+1", "phone": "", "status": "cancelled"}]
 

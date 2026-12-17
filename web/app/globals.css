@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* Navy frame, white cards on a pale ground. Blue means "you can click this". Each doctor has a colour of their own. */
+@theme {
+  --color-ground: #f4f6f9;
+  --color-soft: #f6f7fa;
+  --color-line: #e1e5ec;
+  --color-ink: #14213d;
+  --color-body: #343f55;
+  --color-muted: #56627a;
+  --color-haze: #cbd3e3;
+  --color-action: #2e5bff;
+  --color-action-deep: #2348e0;
+  --color-wash: #dee5ff;
+  --color-danger: #c81e1e;
+  --color-danger-wash: #fef2f2;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-urdu: var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
+  --shadow-card: 0 1px 2px rgb(20 33 61 / 0.05), 0 4px 12px -6px rgb(20 33 61 / 0.12);
+  --shadow-dialog: 0 8px 16px rgb(20 33 61 / 0.08), 0 32px 64px -20px rgb(20 33 61 / 0.35);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  h1,
+  h2 {
+    color: var(--color-ink);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+  }
+}
+
+@utility card {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: white;
+  box-shadow: var(--shadow-card);
+}
+
+@layer components {
+  .button {
+    display: inline-flex;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line);
+    border-radius: 0.5rem;
+    background: white;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-ink);
+    transition: background-color 150ms, border-color 150ms;
+  }
+  .button:hover {
+    border-color: #cbd2dd;
+    background: var(--color-soft);
+  }
+  .button:disabled {
+    opacity: 0.6;
+  }
+  .button-main,
+  .button-main:hover {
+    border-color: transparent;
+    background: var(--color-action);
+    color: white;
+  }
+  .button-main:hover {
+    background: var(--color-action-deep);
+  }
+  .button-danger,
+  .button-danger:hover {
+    border-color: transparent;
+    background: var(--color-danger);
+    color: white;
+  }
+  .button-danger:hover {
+    background: #a31616;
+  }
+}
+
+/* Hours when the doctor isn't at the clinic */
+@utility off-hours {
+  background: repeating-linear-gradient(135deg, var(--color-soft) 0 6px, #eceff4 6px 7px);
+}
+
+/* A line for each half-hour slot, stronger on the hour */
+@utility slots {
+  background:
+    repeating-linear-gradient(to bottom, var(--color-line) 0 1px, transparent 1px calc(var(--slot) * 2)),
+    repeating-linear-gradient(to bottom, #f0f2f6 0 1px, transparent 1px var(--slot)),
+    white;
+}

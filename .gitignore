@@ -5,5 +5,8 @@ __pycache__/
 data/*.db*
 n8n/*.raw.json
 
+# Written by Next.js for coding tools
+web/AGENTS.md
+
 # Private voice recordings
 tests/recordings/

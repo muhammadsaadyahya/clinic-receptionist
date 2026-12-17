@@ -1,8 +1,7 @@
 # Clinic receptionist
 
 An AI receptionist for a made-up clinic. Patients chat on WhatsApp in English, Roman Urdu or Urdu. It answers
-clinic questions and books, moves and cancels appointments. Voice notes also work, but are
-[experimental](#voice-notes-experimental).
+clinic questions and books, moves and cancels appointments. [Voice notes](#voice-notes) work too.
 
 **The main idea:** the LLM proposes, Python code decides, and the database prevents double bookings. The LLM never
 changes a booking itself.
@@ -105,7 +104,7 @@ The dashboard and the voice test came after the final eval run, and they changed
 
 - Emergencies now also go to staff. Before, the patient got the 1122 reply but staff saw nothing.
 - System errors now count as failed replies. After two failures in a row, the patient is told that staff will help.
-- The silence cut for voice notes was removed, after [a small test](#voice-notes-experimental).
+- The silence cut for voice notes was removed, after [a small test](#voice-notes).
 - A doctor marked absent today can't be booked. `check_slots`, `book` and `move` then say the doctor is not at the clinic.
 
 The prompt, the list of tools and the graph are the same as in the final run. **The evals were not run again.** What was
@@ -147,7 +146,7 @@ it caught: none.
 
 Gemini reached its free limit after 8 replies. It had passed all 8, including one I failed, so it was dropped too.
 
-## Voice notes (experimental)
+## Voice notes
 
 The evals above use text only. Voice is a separate, smaller test.
 
@@ -247,7 +246,7 @@ How it works:
 - The emergency check is a word list, so it can miss wordings nobody thought of.
   In a live test it missed "Mera sena maa dard haa" (my chest hurts): it knows "seene" but not the spelling "sena". The
   patient was told the bot can't give medical advice, not to call 1122. This is not fixed.
-- **Urdu voice notes are often misheard, especially names.** Voice is [experimental](#voice-notes-experimental).
+- **Urdu voice notes are often misheard, especially names.** See [the voice tests](#voice-notes).
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
 - The conversation staff see leaves out the "Book it?" question and the patient's yes, because the graph pauses there
   and doesn't save them as messages. The result ("Booked...") is shown.

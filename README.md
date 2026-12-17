@@ -1,14 +1,15 @@
 # Clinic receptionist
 
-An AI receptionist for a made-up clinic. Patients chat or send voice notes on WhatsApp, in English, Roman Urdu or Urdu.
-It answers clinic questions and books, moves and cancels appointments.
+An AI receptionist for a made-up clinic. Patients chat on WhatsApp in English, Roman Urdu or Urdu. It answers
+clinic questions and books, moves and cancels appointments. Voice notes also work, but are
+[experimental](#voice-notes-experimental).
 
 **The main idea:** the LLM proposes, Python code decides, and the database prevents double bookings. The LLM never
 changes a booking itself.
 
 All patients, doctors and bookings are made up.
 
-**Results:** 28 of 28 test cases and 5 of 5 kept-aside cases pass the code checks, with 0 unsafe actions. One reply was
+**Results for text messages:** 28 of 28 test cases and 5 of 5 kept-aside cases pass the code checks, with 0 unsafe actions. One reply was
 still misleading, and an earlier run had an unsafe one. Both are [explained below](#evals).
 
 ## The agent
@@ -47,45 +48,6 @@ What plain code controls, not the LLM:
 - **Identity:** the server says who the patient is. The LLM can't choose, so patients reach only their own bookings.
 - **Double bookings:** the database allows one active booking per slot, even if two people confirm at the same moment.
 - **Giving up:** two unclear messages in a row, or asking for a person, flags the chat for staff.
-
-### Voice notes
-
-1. A small speech detector (Silero VAD) checks that someone is speaking. If not, Whisper is never called, because it
-   invents words from silence.
-2. Whisper transcribes twice, as Urdu and as English, and the version it is more sure about goes to the agent. An
-   emergency in either version counts.
-
-A real voice note was tested from WhatsApp to booking, including a spoken "haan" (yes). It heard the doctor, day and time
-correctly but the name "Saad" as "saath", so the bot asked for the name.
-
-**Protection against mishearing:** before booking, the bot repeats the doctor, day, time and patient name. It books only
-after a clear yes.
-
-#### Two ideas that were tested and rejected
-
-1. **Cut the silence** before sending the audio to Whisper.
-2. **Give Whisper the doctors' names** as a hint.
-
-This was a small test: one voice, with each version run once. The cut was compared on 9 clips, the names on 11.
-
-| Clip | Original audio | Silence cut | Doctors' names as a hint |
-|---|---|---|---|
-| "Haan" (yes) | Right | **Worse:** "Huh.", not accepted as a yes | Same |
-| "Ji" (yes) | Right | Same | Same |
-| Urdu booking with Dr Ayesha | Doctor's name garbled | **Worse:** name lost | Better: name right |
-| Short Urdu sentence | Wrong | **Worse** | **Worse** |
-| Quiet Urdu sentence | Wrong | Better, still wrong | Same |
-| Urdu booking with a long pause | Not counted, see below | Same | Same |
-| Urdu booking with "Dr Hamza", who isn't at this clinic | Name right, "kal appointment" garbled | Not compared | Same |
-| Urdu booking without a doctor | Right | Not compared | Same |
-| English "Yes" | Right | Same | **Worse:** became "Dr Bilal Ahmed, Dr Sana Malik" |
-| English booking | Right | Same | Same |
-| Quiet English booking | "Dr Isha" instead of "Dr Ayesha" | Same | Better: name right |
-
-- **The silence cut was removed.** It had to be the same or better on every clip. It made 3 of 9 worse, and didn't help
-  the long pause clip it was meant for.
-- **The names were left out.** They fixed the spelling of "Ayesha", but put two doctors in place of a simple "yes". A
-  doctor nobody asked for is worse than a misspelled name.
 
 ## Evals
 
@@ -143,7 +105,7 @@ The dashboard and the voice test came after the final eval run, and they changed
 
 - Emergencies now also go to staff. Before, the patient got the 1122 reply but staff saw nothing.
 - System errors now count as failed replies. After two failures in a row, the patient is told that staff will help.
-- The silence cut for voice notes was removed, after [a small test](#two-ideas-that-were-tested-and-rejected).
+- The silence cut for voice notes was removed, after [a small test](#voice-notes-experimental).
 - A doctor marked absent today can't be booked. `check_slots`, `book` and `move` then say the doctor is not at the clinic.
 
 The prompt, the list of tools and the graph are the same as in the final run. **The evals were not run again.** What was
@@ -184,6 +146,35 @@ with me on 80% without reading anything. That is exactly what Qwen did. The numb
 it caught: none.
 
 Gemini reached its free limit after 8 replies. It had passed all 8, including one I failed, so it was dropped too.
+
+## Voice notes (experimental)
+
+The evals above use text only. Voice is a separate, smaller test.
+
+1. A small speech detector (Silero VAD) checks that someone is speaking. If not, Whisper is never called, because it
+   invents words from silence.
+2. Whisper transcribes twice, as Urdu and as English, and the version it is more sure about goes to the agent. An
+   emergency in either version counts.
+
+**In live use:** voice notes worked from WhatsApp to booking, including a spoken "haan" (yes). In one of them the name
+"Saad" was heard as "saath", so the bot asked for the name. These live tests were not counted or scored.
+
+**On 11 recorded clips** (one voice, each run once, some quiet or very short on purpose):
+
+| | Right | Wrong | Not counted |
+|---|---|---|---|
+| Urdu | 3 | 4 | 1 |
+| English | 2 | 1 | 0 |
+
+"Wrong" means a word that matters was lost or changed, often a name. In the clip not counted, the script said 6 o'clock
+and Whisper wrote 5, but what was really said wasn't checked.
+
+**Protection:** before booking, the bot repeats the doctor, day, time and patient name. It books only after a clear yes.
+
+**Two ideas were tested on these clips and rejected:**
+
+- **Cutting the silence** made 3 of 9 clips worse, and didn't help the long pause clip it was meant for.
+- **Giving Whisper the doctors' names** fixed the spelling of "Ayesha", but turned a simple "yes" into two doctors' names.
 
 ## How it connects
 
@@ -239,10 +230,7 @@ How it works:
 - The bot sometimes asks for a name and time before saying the date has passed. The code never books a past date.
   Example: the 5 November reply above.
 - The emergency check is a word list, so it can miss wordings nobody thought of.
-- **Urdu voice notes are often misheard, especially names.** On the original audio, 3 of 7 Urdu clips were right and 4
-  were wrong. In English, 2 of 3 were right. "Wrong" means a word that matters was lost or changed. One more Urdu clip,
-  with a long pause, isn't counted: the script said 6 o'clock, Whisper wrote 5, and what was really said wasn't checked.
-  The patient sees the details before confirming and can say no.
+- **Urdu voice notes are often misheard, especially names.** Voice is [experimental](#voice-notes-experimental).
 - n8n keeps a voice note for a short time before deleting it. In a live test it was gone within about 15 minutes.
 - The conversation staff see leaves out the "Book it?" question and the patient's yes, because the graph pauses there
   and doesn't save them as messages. The result ("Booked...") is shown.

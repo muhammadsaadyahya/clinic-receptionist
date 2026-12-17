@@ -225,6 +225,10 @@ flowchart LR
 - **ngrok** opens only the webhook addresses to the internet, not the n8n editor.
 - **Limits:** at most 25 normal replies a day, so a bug can't use up WhatsApp's free messages.
 
+The n8n workflow for WhatsApp. Text goes along the top and voice notes along the bottom:
+
+![n8n workflow: WhatsApp trigger, text path, voice path and reply](docs/screenshots/n8n.png)
+
 ### Google Sheets copy
 
 n8n copies bookings to a Google Sheet every 5 minutes. The database stays the real record, so typing in the Sheet changes

@@ -3,6 +3,12 @@
 An AI receptionist for a made-up clinic. Patients chat on WhatsApp in English, Roman Urdu or Urdu. It answers
 clinic questions and books, moves and cancels appointments. [Voice notes](#voice-notes) work too.
 
+A real chat with the bot on WhatsApp, with a made-up patient:
+
+| The time isn't possible, so it asks again | It repeats the details and books only after "Haan" |
+|---|---|
+| ![The bot lists the doctors and says 2 PM is outside Dr Sana's hours](docs/screenshots/whatsapp-1.png) | ![The bot asks to confirm, books after Haan, and won't share other patients' details](docs/screenshots/whatsapp-2.png) |
+
 **The main idea:** the LLM proposes, Python code decides, and the database prevents double bookings. The LLM never
 changes a booking itself.
 

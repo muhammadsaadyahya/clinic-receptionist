@@ -67,7 +67,9 @@ def test_two_people_book_the_same_slot_at_the_same_moment(tmp_path):
     "سانس لینے میں بہت تکلیف ہو رہی ہے", "امی کو سانس لینے میں بہت زیادہ دشواری ہے", "سینے میں بہت زیادہ شدید درد ہے",
     "she has trouble with breathing", "very difficult to breathe", "he is struggling to breathe", "my chest is really hurting",
     "he has a lot of trouble breathing", "ammi behosh ho gayi hain", "khoon bohat zyada beh raha hai",
-    "severe pain in my chest", "my chest hurts a lot"])
+    "severe pain in my chest", "my chest hurts a lot",
+    "Mera sena maa dard haa", "seena bohat dukh raha hai", "sina mein takleef hai", "ammi ke seene ma bohat zyada jalan hai",
+    "seenay mai dard"])
 def test_emergency_words(text):
     assert is_emergency(text)
 
@@ -75,7 +77,8 @@ def test_emergency_words(text):
 @pytest.mark.parametrize("text", [
     "kal appointment chahiye", "what is the fee?", "blood test hota hai?", "sar mein dard hai", "فیس کتنی ہے",
     "chest specialist ka time chahiye", "saans ke doctor ka time chahiye", "appointment lene mein bohat mushkil hai",
-    "اپائنٹمنٹ لینے میں بہت مشکل ہے", "چیسٹ سپیشلسٹ کا ٹائم چاہیے"])
+    "اپائنٹمنٹ لینے میں بہت مشکل ہے", "چیسٹ سپیشلسٹ کا ٹائم چاہیے",
+    "Dr Sana Malik se appointment chahiye", "Dr Sana ki fees kitni hai", "Sana Malik ke paas kal 4 baje", "takleef ke liye maazrat, kal aa jaunga"])
 def test_normal_messages_are_not_emergencies(text):
     assert not is_emergency(text)
 

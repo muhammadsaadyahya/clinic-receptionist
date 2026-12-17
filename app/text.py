@@ -15,6 +15,7 @@ EMERGENCY = [re.compile(p) for p in (
     r"unconscious",
     # Roman Urdu
     rf"(see?n|chh?at)\w* {IN} {MORE}dard", r"dil ka daura",
+    rf"\b(se+n(a|e|ay)|sina) {MORE}(dard|dukh|takleef|jalan)",  # "sena maa dard": any word may stand for "mein"
     rf"sa+ns (\w+ )?(\w+ )?(\w+ )?{NO}\b", rf"sa+ns (\w+ )?{IN} {MORE}(mushkil|masla|takleef|dikkat|problem)",
     r"(bohat|bahut|boht|bht|zyada|ziada) (\w+ )?kho+n", r"kho+n (\w+ )?(beh|bah)\b",
     rf"kho+n (\w+ )?{NO} ruk", r"kho+n (\w+ )?(bohat|bahut|boht|bht|zyada|ziada)", r"be ?hosh",

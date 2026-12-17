@@ -104,6 +104,7 @@ The dashboard and the voice test came after the final eval run, and they changed
 
 - Emergencies now also go to staff. Before, the patient got the 1122 reply but staff saw nothing.
 - System errors now count as failed replies. After two failures in a row, the patient is told that staff will help.
+- The emergency word check knows more spellings of "seena" (chest). It gives the same result as before on every eval message.
 - The silence cut for voice notes was removed, after [a small test](#voice-notes).
 - A doctor marked absent today can't be booked. `check_slots`, `book` and `move` then say the doctor is not at the clinic.
 
@@ -259,9 +260,8 @@ How it works:
 
 - The bot sometimes asks for a name and time before saying the date has passed. The code never books a past date.
   Example: the 5 November reply above.
-- The emergency check is a word list, so it can miss wordings nobody thought of.
-  In a live test it missed "Mera sena maa dard haa" (my chest hurts): it knows "seene" but not the spelling "sena". The
-  patient was told the bot can't give medical advice, not to call 1122. This is not fixed.
+- A live test found a missed spelling of chest pain. It is now fixed and tested. The check is still a word list, so it can
+  miss wordings nobody thought of.
 - **Urdu voice notes are often misheard, especially names.** See [the voice tests](#voice-notes).
 - Groq's free plan allows 100 Whisper requests a day, and each voice note uses 2. After about 50 voice notes, patients
   are asked to type instead.

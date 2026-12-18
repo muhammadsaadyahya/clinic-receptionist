@@ -5,6 +5,13 @@
 An AI receptionist for a made-up clinic. Patients chat on WhatsApp in English, Roman Urdu or Urdu. It answers
 clinic questions and books, moves and cancels appointments. [Voice notes](#voice-notes) work too.
 
+## 🎥 Project Demo
+
+A 94-second narrated walkthrough: booking and moving an appointment on WhatsApp, a voice note in Urdu, an
+emergency message, the staff dashboard and the Google Sheets copy. All patients are made up.
+
+https://github.com/user-attachments/assets/4d29a344-3030-49f1-8029-a7be5a0db49a
+
 A real chat with the bot on WhatsApp, with a made-up patient:
 
 | The time isn't possible, so it asks again | It repeats the details and books only after "Haan" |

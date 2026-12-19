@@ -244,6 +244,40 @@ The n8n workflow for WhatsApp. Text goes along the top and voice notes along the
 
 ![n8n workflow: WhatsApp trigger, text path, voice path and reply](docs/screenshots/n8n.png)
 
+### One booking on WhatsApp
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 105, "actorMargin": 12, "messageMargin": 22, "noteMargin": 6}}}%%
+sequenceDiagram
+    actor P as Patient
+    participant N as n8n
+    participant F as FastAPI + agent
+    participant L as LLM
+    participant D as SQLite
+
+    P->>N: WhatsApp: "Kal 5 baje appointment chahiye"
+    N->>F: Message + shared secret
+    Note over F: Checks for emergency words first
+    F->>L: Message + booking tools
+    L-->>F: Asks to book: doctor, day, time, name
+    F->>D: Is the slot open and free?
+    D-->>F: Yes
+    Note over F: Pauses. Nothing is booked yet
+    F-->>N: Exact details + "shall I book?"
+    N-->>P: Confirmation question
+    P->>N: "Haan"
+    N->>F: Reply
+    Note over F: Code reads the yes, not the LLM
+    F->>D: Check again, then save
+    alt Slot still free
+        D-->>F: Saved
+        F-->>P: "Booked" (through n8n)
+    else Someone else took it
+        D-->>F: Refused by the unique index
+        F-->>P: Other free times (through n8n)
+    end
+```
+
 ### Google Sheets copy
 
 n8n copies bookings to a Google Sheet every 5 minutes. The database stays the real record, so typing in the Sheet changes
